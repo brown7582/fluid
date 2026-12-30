@@ -109,6 +109,9 @@
   .kv div.key { color: var(--text) !important; font-weight: 700; }
   .fold { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 14px; margin-top: 6px; align-items: center; }
   .fold div:nth-child(even) { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .copybtn { border: 1px solid var(--accent); background: #fff; color: var(--accent); font-weight: 700; border-radius: 8px;
+             padding: 7px 14px; font-size: 14px; cursor: pointer; margin-left: auto; }
+  .copybtn.done { background: var(--accent); color: #fff; }
   .legend { font-size: 12px; color: var(--muted); display: flex; gap: 12px; margin-bottom: 8px; }
   @media (max-width: 600px) {
     main { padding: 8px; }
@@ -138,6 +141,7 @@
   <span id="sumRateWrap" class="hide"><span class="rate"><span id="sumRate"></span><small>mL/h</small></span>
     <span class="side" id="sumSide"></span></span>
   <span class="scline hide" id="sumSc"></span>
+  <button class="copybtn hide" id="copyTop" type="button">결과 복사</button>
 </div>
 
 <div class="legend"><span><span class="tag req">필수</span></span><span><span class="tag opt">선택</span></span></div>
@@ -312,6 +316,10 @@
       </table>
       <div class="kv" id="defSummary"></div>
       <div id="riskAlert" class="alert warn hide"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="copybtn" id="copyBtn" type="button">결과 복사</button>
+        <span class="note" id="copyPreview"></span>
+      </div>
       <details>
         <summary>계산식</summary>
         <div class="more"><ul>
@@ -461,6 +469,19 @@
   var state = { species: 'dog', mode: 'aggr' };
   var lastTotal = null, lastBw = null;
   var FOLD = 2.5; // mL/kg/h
+  var copyText = '';
+  function doCopy(btn) {
+    if (!copyText) return;
+    function ok() { var t = btn.textContent; btn.textContent = '복사됨'; btn.classList.add('done');
+      setTimeout(function () { btn.textContent = t; btn.classList.remove('done'); }, 1500); }
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = copyText; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); ok(); } catch (e) {} document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(copyText).then(ok, fallback);
+    else fallback();
+  }
 
   function num(id) {
     var v = parseFloat(String($(id).value).replace(',', '.'));
@@ -660,7 +681,7 @@
     if (!bw || !h) {
       $('resultEmpty').classList.remove('hide'); $('resultBody').classList.add('hide');
       $('sumEmpty').classList.remove('hide'); $('sumRateWrap').classList.add('hide'); $('sumSc').classList.add('hide');
-      lastTotal = null; lastBw = bw || null; return;
+      lastTotal = null; lastBw = bw || null; copyText = ''; $('copyTop').classList.add('hide'); return;
     }
     $('resultEmpty').classList.add('hide'); $('resultBody').classList.remove('hide');
 
@@ -722,6 +743,14 @@
       $('sumSc').classList.remove('hide');
     } else { $('scBig').classList.add('hide'); $('sumSc').classList.add('hide'); }
 
+    var line = '수액 ' + r0(total) + ' mL/h (' + r1(perKg) + ' mL/kg/h, ' + foldOf(perKg) + 'fold) × ' + h + '시간 = ' + r0(total * h) + ' mL';
+    if (d > 0) line += ' / 탈수 ' + d + '% 결손 ' + r0(deficit) + ' mL 중 오늘 IV ' + r0(todayDef) + ' mL (' + pct + '%)';
+    if (sc > 0) line += ' / 퇴근 전 SC ' + r0(sc) + ' mL';
+    if (left > 0) line += ' / 남은 결손 ' + r0(left) + ' mL';
+    copyText = line;
+    $('copyPreview').textContent = line;
+    $('copyTop').classList.remove('hide');
+
     var ra = $('riskAlert'), msgs = [];
     if ($('riskHeart').checked) msgs.push('심장질환: SC 주의, 탈수 없으면 SC 금지. 가능하면 경구 수분');
     if ($('riskAlb').checked) msgs.push('저알부민·저단백: SC 주의, 부종 감시');
@@ -737,6 +766,9 @@
     $(id).addEventListener('change', calc);
   });
   document.querySelectorAll('.risk').forEach(function (c) { c.addEventListener('change', calc); });
+
+  $('copyBtn').addEventListener('click', function () { doCopy($('copyBtn')); });
+  $('copyTop').addEventListener('click', function () { doCopy($('copyTop')); });
 
   // ---------- 칼륨 ----------
   window.setBag = function (v) { $('kBag').value = v; calcK(); };
