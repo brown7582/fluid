@@ -13,6 +13,7 @@
     --opt-bg: #f3f5f8;
   }
   * { box-sizing: border-box; }
+  body.dragging { overflow: hidden; touch-action: none; }
   body { margin: 0; font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
          background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.5; -webkit-text-size-adjust: 100%; }
   header { background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 14px;
@@ -39,7 +40,9 @@
   .card.ref { background: var(--opt-bg); }
   .card h2 { font-size: 15px; margin: 0 0 8px; }
   .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 9px 0; }
-  .row > label.lab { min-width: 64px; font-weight: 700; color: var(--sub); font-size: 14px; }
+  .row > label.lab { flex: 0 0 52px; font-weight: 700; color: var(--sub); font-size: 14px; }
+  .row > .wpad, .row > .togs { flex: 1 1 0; min-width: 0; }
+  #fluidType { min-width: 200px; }
   .row > label.lab.req::after { content: " *"; color: var(--req); font-weight: 800; }
   input.num { width: 84px; padding: 8px; border: 1px solid var(--line); border-radius: 7px; font-size: 16px; background: #fff; }
   input.req { background: var(--req-bg); border-color: var(--req-line); }
@@ -78,7 +81,7 @@
   details.fold-inputs > summary { font-size: 14.5px; color: var(--sub); }
 
   /* 체중 패드 */
-  .wpad { display: flex; align-items: stretch; gap: 6px; flex: 1 1 240px; max-width: 420px; }
+  .wpad { display: flex; align-items: stretch; gap: 6px; max-width: 460px; }
   .wbtn { width: 44px; border: 1px solid var(--line); background: #fff; border-radius: 9px; font-size: 22px; cursor: pointer; color: var(--sub); }
   .wval { flex: 1; min-height: 56px; border: 2px solid var(--req-line); background: var(--req-bg); border-radius: 10px;
           display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -184,6 +187,15 @@
       <span id="hoursWrap" class="hide"><input class="num req" id="hours" type="text" inputmode="decimal" style="width:64px"> 시간</span>
     </div>
 
+    <div class="row"><label class="lab">수액</label>
+      <select id="fluidType">
+        <option value="" selected>선택 안 함</option>
+        <option value="0" data-name="0.9% NaCl">0.9% NaCl (K 0)</option>
+        <option value="4" data-name="LRS">LRS·하트만 (K 4)</option>
+        <option value="5" data-name="Plasma-Lyte">Plasma-Lyte·Normosol-R (K 5)</option>
+      </select>
+    </div>
+
     <div class="row hide" id="foldRow"><label class="lab req">fold</label>
       <div class="seg hrs" id="segFold">
         <button data-f="1">1</button><button data-f="1.5">1.5</button><button data-f="2" class="on">2</button><button data-f="3">3</button>
@@ -225,15 +237,7 @@
     </div>
 
     <details class="fold-inputs">
-      <summary>추가 입력 (수액 종류·KCl·지속 손실·SC 등)</summary>
-      <div class="row"><label class="lab">수액</label>
-        <select id="fluidType">
-          <option value="" selected>선택 안 함</option>
-          <option value="0" data-name="0.9% NaCl">0.9% NaCl (K 0)</option>
-          <option value="4" data-name="LRS">LRS·하트만 (K 4)</option>
-          <option value="5" data-name="Plasma-Lyte">Plasma-Lyte·Normosol-R (K 5)</option>
-        </select>
-      </div>
+      <summary>추가 입력 (KCl·지속 손실·SC·유지량 공식·평소 체중)</summary>
       <div class="row"><label class="lab">KCl</label>
         <label><input type="checkbox" id="kclOn"> 칼륨 보충 (칼륨 탭 연동)</label>
       </div>
@@ -630,9 +634,9 @@
     w.addEventListener('pointerdown', function (e) {
       if (e.target.id === 'bwIn') return;
       x0 = e.clientX; v0 = state.bw || (state.species === 'cat' ? 4 : 5); moved = false;
-      w.classList.add('active');
+      w.classList.add('active'); document.body.classList.add('dragging');
       if (w.setPointerCapture) w.setPointerCapture(e.pointerId);
-      timer = setTimeout(function () { if (!moved) { x0 = null; w.classList.remove('active'); openWInput(); } }, 500);
+      timer = setTimeout(function () { if (!moved) { x0 = null; w.classList.remove('active'); document.body.classList.remove('dragging'); openWInput(); } }, 500);
       e.preventDefault();
     });
     w.addEventListener('pointermove', function (e) {
@@ -641,9 +645,12 @@
       if (steps !== 0) { moved = true; clearTimeout(timer); }
       if (moved) setBw(v0 + steps * 0.1);
     });
-    function end() { clearTimeout(timer); x0 = null; w.classList.remove('active'); }
+    function end() { clearTimeout(timer); x0 = null; w.classList.remove('active'); document.body.classList.remove('dragging'); }
     w.addEventListener('pointerup', end); w.addEventListener('pointercancel', end);
     w.addEventListener('dblclick', function () { openWInput(); });
+    // 끄는 동안 화면 위아래 움직임 막기 (iOS)
+    w.addEventListener('touchstart', function (e) { if (e.target.id !== 'bwIn') e.preventDefault(); }, { passive: false });
+    w.addEventListener('touchmove', function (e) { if (e.target.id !== 'bwIn') e.preventDefault(); }, { passive: false });
   })();
 
   function riskList() {
