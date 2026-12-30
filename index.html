@@ -224,6 +224,33 @@
   <!-- 3. 선택 입력 -->
   <div class="card opt">
     <h2>선택 입력<span class="tag opt">선택</span></h2>
+    <div class="row"><label class="lab">수액 종류</label>
+      <select id="fluidType">
+        <option value="" selected>선택 안 함</option>
+        <option value="0" data-name="0.9% NaCl">0.9% NaCl (K 0)</option>
+        <option value="4" data-name="LRS">LRS·하트만 (K 4)</option>
+        <option value="5" data-name="Plasma-Lyte">Plasma-Lyte·Normosol-R (K 5)</option>
+      </select>
+    </div>
+    <div class="row"><label class="lab">KCl 추가</label>
+      <label><input type="checkbox" id="kclOn"> 칼륨 보충 (칼륨 탭과 연동)</label>
+    </div>
+    <div id="kclBox" class="hide">
+      <div class="row"><label class="lab">혈청 K</label>
+        <input class="num" type="text" inputmode="decimal" id="fkSerum" placeholder="mEq/L" style="width:70px"> mEq/L
+        <span class="note" id="fkTargetNote"></span>
+      </div>
+      <div class="row"><label class="lab">수액 백</label>
+        <input class="num" type="text" inputmode="decimal" id="fkBag" value="500" style="width:70px"> mL
+        <span class="chip" data-bag="250">250</span><span class="chip" data-bag="500">500</span><span class="chip" data-bag="1000">1000</span>
+      </div>
+      <div class="row"><label class="lab">KCl 농도</label>
+        <input class="num" type="text" inputmode="decimal" id="fkConc" value="2" style="width:60px"> mEq/mL
+        <span class="note">제품 라벨 확인</span>
+      </div>
+      <div class="kv" id="fkOut"></div>
+      <div id="fkWarn" class="alert danger hide"></div>
+    </div>
     <div class="row"><label class="lab">유지량 공식</label>
       <select id="maintFormula">
         <option value="allo" selected>체중^0.75 (개 132, 고양이 80)</option>
@@ -681,6 +708,7 @@
     if (!bw || !h) {
       $('resultEmpty').classList.remove('hide'); $('resultBody').classList.add('hide');
       $('sumEmpty').classList.remove('hide'); $('sumRateWrap').classList.add('hide'); $('sumSc').classList.add('hide');
+      calcFluidK(bw, null);
       lastTotal = null; lastBw = bw || null; copyText = ''; $('copyTop').classList.add('hide'); return;
     }
     $('resultEmpty').classList.add('hide'); $('resultBody').classList.remove('hide');
@@ -743,10 +771,14 @@
       $('sumSc').classList.remove('hide');
     } else { $('scBig').classList.add('hide'); $('sumSc').classList.add('hide'); }
 
-    var line = '수액 ' + r0(total) + ' mL/h (' + r1(perKg) + ' mL/kg/h, ' + foldOf(perKg) + 'fold) × ' + h + '시간 = ' + r0(total * h) + ' mL';
+    calcFluidK(bw, total);
+    var ftSel = $('fluidType').selectedOptions[0], ftName = ftSel && ftSel.getAttribute('data-name');
+    var line = (ftName ? ftName + ' ' : '수액 ') + r0(total) + ' mL/h (' + r1(perKg) + ' mL/kg/h, ' + foldOf(perKg) + 'fold) × ' + h + '시간 = ' + r0(total * h) + ' mL';
     if (d > 0) line += ' / 탈수 ' + d + '% 결손 ' + r0(deficit) + ' mL 중 오늘 IV ' + r0(todayDef) + ' mL (' + pct + '%)';
     if (sc > 0) line += ' / 퇴근 전 SC ' + r0(sc) + ' mL';
     if (left > 0) line += ' / 남은 결손 ' + r0(left) + ' mL';
+    if (kInfo) line += ' / KCl ' + r1(kInfo.kclMl) + ' mL per ' + num('fkBag') + ' mL (K ' + kInfo.target + ' mEq/L' +
+      (kInfo.kRate != null ? ', ' + (Math.round(kInfo.kRate * 100) / 100) + ' mEq/kg/h' : '') + ')';
     copyText = line;
     $('copyPreview').textContent = line;
     $('copyTop').classList.remove('hide');
@@ -762,13 +794,59 @@
   ['bw', 'usualBw', 'dehyd', 'hours', 'customPct', 'lossMl', 'bolusGiven', 'scDose', 'foldCustom'].forEach(function (id) {
     $(id).addEventListener('input', calc);
   });
-  ['maintFormula', 'lossMode', 'perfusion', 'subtractBolus', 'scOn'].forEach(function (id) {
+  ['fkSerum', 'fkBag', 'fkConc'].forEach(function (id) { $(id).addEventListener('input', calc); });
+  document.querySelectorAll('#kclBox .chip[data-bag]').forEach(function (c) {
+    c.addEventListener('click', function () { $('fkBag').value = c.getAttribute('data-bag'); calc(); });
+  });
+  ['maintFormula', 'lossMode', 'perfusion', 'subtractBolus', 'scOn', 'fluidType', 'kclOn'].forEach(function (id) {
     $(id).addEventListener('change', calc);
   });
   document.querySelectorAll('.risk').forEach(function (c) { c.addEventListener('change', calc); });
 
   $('copyBtn').addEventListener('click', function () { doCopy($('copyBtn')); });
   $('copyTop').addEventListener('click', function () { doCopy($('copyTop')); });
+
+  // ---------- 칼륨 공통 계산 ----------
+  function kCompute(target, base, bag, conc, bw, rate) {
+    var o = {};
+    if (target == null) return o;
+    o.target = target;
+    o.maxPerKg = 0.5 / target * 1000;
+    if (bag && conc) { o.add = Math.max(0, target - base) * bag / 1000; o.kclMl = o.add / conc; o.enough = target - base <= 0; }
+    if (bw && rate) { o.kRate = target * rate / 1000 / bw; o.maxRate = o.maxPerKg * bw; o.over = o.kRate > 0.5; }
+    return o;
+  }
+  var kInfo = null; // 수액 탭 KCl 결과 (복사용)
+  function calcFluidK(bw, total) {
+    var on = $('kclOn').checked;
+    $('kclBox').classList.toggle('hide', !on);
+    kInfo = null;
+    if (!on) return;
+    var ft = $('fluidType').value;
+    var serum = num('fkSerum'), target = kTargetFromSerum(serum);
+    $('fkTargetNote').textContent = target != null ? '→ 수액 K ' + target + ' mEq/L' : '';
+    var w = $('fkWarn'), out = '';
+    if (ft === '') { $('fkOut').innerHTML = ''; w.textContent = '수액 종류 선택 필요'; w.classList.remove('hide'); return; }
+    var o = kCompute(target, +ft, num('fkBag'), num('fkConc'), bw, total);
+    if (o.kclMl != null) {
+      out += '<div>KCl / 백 ' + num('fkBag') + ' mL</div><div>' + r1(o.kclMl) + ' mL<span class="s">(K ' + r1(o.add) + ' mEq)</span></div>';
+    }
+    if (o.kRate != null) {
+      out += '<div>K 투여 속도</div><div>' + (Math.round(o.kRate * 100) / 100) + ' mEq/kg/h</div>';
+      out += '<div>이 농도 최대 속도</div><div>' + r0(o.maxRate) + ' mL/h</div>';
+    }
+    $('fkOut').innerHTML = out;
+    if (o.over) { w.textContent = 'K 0.5 mEq/kg/h 초과. 수액 속도 또는 K 농도 낮추기'; w.classList.remove('hide'); }
+    else w.classList.add('hide');
+    if (o.kclMl != null) kInfo = o;
+    // 칼륨 탭 동기화
+    if (serum != null) { $('kSerum').value = serum; kTargetManual = false; $('kTarget').value = target; }
+    $('kBase').value = ft;
+    if (num('fkBag')) $('kBag').value = num('fkBag');
+    if (num('fkConc')) $('kConc').value = num('fkConc');
+    if (bw) $('kBw').value = bw;
+    if (total) $('kRate').value = Math.round(total);
+  }
 
   // ---------- 칼륨 ----------
   window.setBag = function (v) { $('kBag').value = v; calcK(); };
@@ -800,22 +878,20 @@
     document.querySelectorAll('#kTable tr[data-k]').forEach(function (tr) {
       tr.style.background = (target != null && +tr.getAttribute('data-k') === target) ? 'var(--accent-soft)' : '';
     });
-    var base = +$('kBase').value, bag = num('kBag'), conc = num('kConc');
+    var o = kCompute(target, +$('kBase').value, num('kBag'), num('kConc'), num('kBw'), num('kRate'));
     var out = '';
-    if (target != null && bag && conc) {
-      var add = Math.max(0, target - base) * bag / 1000;
-      out += '<div>첨가할 K</div><div>' + r1(add) + ' mEq</div>';
-      out += '<div>KCl 부피</div><div>' + r1(add / conc) + ' mL</div>';
-      out += '<div>최대 수액 속도</div><div>' + r1(0.5 / target * 1000) + ' mL/kg/h</div>';
-      if (target - base <= 0) out += '<div>참고</div><div>수액 자체 K로 충분</div>';
+    if (o.kclMl != null) {
+      out += '<div>첨가할 K</div><div>' + r1(o.add) + ' mEq</div>';
+      out += '<div>KCl 부피</div><div>' + r1(o.kclMl) + ' mL</div>';
+      out += '<div>최대 수액 속도</div><div>' + r1(o.maxPerKg) + ' mL/kg/h</div>';
+      if (o.enough) out += '<div>참고</div><div>수액 자체 K로 충분</div>';
     }
     $('kOut').innerHTML = out;
-    var bw = num('kBw'), rate = num('kRate'), ro = '', w = $('kRateWarn');
-    if (target != null && bw && rate) {
-      var kr = target * rate / 1000 / bw, maxRate = 0.5 / target * 1000 * bw;
-      ro += '<div>K 투여 속도</div><div>' + (Math.round(kr * 100) / 100) + ' mEq/kg/h</div>';
-      ro += '<div>이 농도 최대 속도</div><div>' + r0(maxRate) + ' mL/h</div>';
-      if (kr > 0.5) { w.textContent = 'K 0.5 mEq/kg/h 초과. 수액 속도 낮추거나 K 농도 낮추기'; w.classList.remove('hide'); }
+    var ro = '', w = $('kRateWarn');
+    if (o.kRate != null) {
+      ro += '<div>K 투여 속도</div><div>' + (Math.round(o.kRate * 100) / 100) + ' mEq/kg/h</div>';
+      ro += '<div>이 농도 최대 속도</div><div>' + r0(o.maxRate) + ' mL/h</div>';
+      if (o.over) { w.textContent = 'K 0.5 mEq/kg/h 초과. 수액 속도 낮추거나 K 농도 낮추기'; w.classList.remove('hide'); }
       else w.classList.add('hide');
     } else w.classList.add('hide');
     $('kRateOut').innerHTML = ro;
