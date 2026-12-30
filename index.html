@@ -49,6 +49,7 @@
   .sumbar .scline .s { display: none; }
   .species.big button { padding: 18px 34px; font-size: 18px; }
   .row > .seg.two { flex: 0 0 132px; }
+  .row > select.wide { flex: 1 1 200px; min-width: 0; max-width: 460px; }
   .htxt { font-size: 16px; font-weight: 700; }
   .htxt small { font-size: 13px; font-weight: 500; color: var(--muted); }
   .hsel { font-size: 16px; padding: 7px 10px; border: 1px solid var(--req-line); border-radius: 8px; }
@@ -61,7 +62,7 @@
   .card.ref { background: var(--opt-bg); }
   .card h2 { font-size: 15px; margin: 0 0 8px; }
   .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 9px 0; }
-  .row > label.lab { flex: 0 0 52px; font-weight: 700; color: var(--sub); font-size: 14px; }
+  .row > label.lab { flex: 0 0 64px; line-height: 1.2; font-weight: 700; color: var(--sub); font-size: 14px; }
   .row > .wpad, .row > .togs { flex: 1 1 0; min-width: 0; }
   #fluidType { min-width: 200px; }
   .row > label.lab.req::after { content: " *"; color: var(--req); font-weight: 800; }
@@ -181,7 +182,7 @@
     <button data-v="cat">고양이</button>
   </div>
   <span class="sumstate" id="sumState"></span>
-  <button class="resetbtn hide" id="resetBtn" type="button">리셋</button>
+  <button class="resetbtn hide" id="resetBtn" type="button">Reset</button>
   <div class="sumline2 hide" id="sumMain"><span class="rate"><span id="sumRate"></span><small>mL/h</small></span><span class="side" id="sumSide"></span><span class="scline hide" id="sumSc"></span></div>
 </div>
 
@@ -191,7 +192,7 @@
   <div class="card">
 
     <div class="row"><label class="lab req">방식</label>
-      <div class="seg even" id="segCalc"><button data-v="deficit" class="on">결손 계산</button><button data-v="fold">fold</button></div>
+      <div class="seg even" id="segCalc"><button data-v="deficit" class="on">Deficit</button><button data-v="fold">Fold</button></div>
     </div>
 
     <div class="row"><label class="lab req">체중</label>
@@ -200,7 +201,7 @@
         <div class="wval" id="wval">
           <span class="ar l">◀</span><span class="ar r">▶</span>
           <span class="v ph" id="wText">kg</span>
-          <span class="h" id="wHint">좌우로 끌기 · 길게 눌러 입력</span>
+          <span class="h" id="wHint">옆으로 밀어 조절 · 길게 눌러 입력</span>
         </div>
         <button class="wbtn" id="wPlus" type="button">+</button>
       </div>
@@ -214,8 +215,8 @@
     </div>
 
     <div class="row"><label class="lab">수액</label>
-      <select id="fluidType">
-        <option value="" selected>선택 안 함</option>
+      <select id="fluidType" class="wide">
+        <option value="" selected>선택 가능</option>
         <option value="4" data-name="하트만(HS)">하트만 (LRS·HS, K 4 mEq/L)</option>
         <option value="0" data-name="0.9% NS">0.9% NS (K 0 mEq/L)</option>
         <option value="0" data-name="하프 솔루션(0.45% NaCl + 2.5% D)">하프 솔루션 (0.45% + 2.5% 포도당, K 0 mEq/L)</option>
@@ -223,7 +224,7 @@
       </select>
     </div>
 
-    <div class="row hide" id="foldRow"><label class="lab req">fold</label>
+    <div class="row hide" id="foldRow"><label class="lab req">Fold</label>
       <div class="seg hrs" id="segFold">
         <button data-f="1">1</button><button data-f="1.5">1.5</button><button data-f="2" class="on">2</button><button data-f="3">3</button>
         <button data-f="x" class="direct" id="fDirect">직접</button>
@@ -232,12 +233,12 @@
     </div>
 
     <div id="deficitRows">
-    <div class="row"><label class="lab req">결손</label>
+    <div class="row"><label class="lab req">결손 비율</label>
       <div class="seg" id="segMode"><button data-v="aggr" class="on">적극</button><button data-v="safe">안전</button><button data-v="custom">직접</button></div>
       <span id="customWrap" class="hide"><input class="num req" type="text" inputmode="decimal" id="customPct" value="60" style="width:60px"> %</span>
     </div>
 
-    <div class="row"><label class="lab">위험</label>
+    <div class="row"><label class="lab">위험 요인</label>
       <div class="togs" id="riskTogs">
         <button class="tog" data-r="heart">심장질환</button>
         <button class="tog" data-r="renal">신장질환</button>
@@ -272,7 +273,7 @@
         <div class="row"><label class="lab">혈청 K</label>
           <input class="num" type="text" inputmode="decimal" id="fkSerum" placeholder="mEq/L" style="width:70px"> mEq/L
           <span class="note" id="fkTargetNote"></span></div>
-        <div class="row"><label class="lab">백</label>
+        <div class="row"><label class="lab">수액 용량</label>
           <input class="num" type="text" inputmode="decimal" id="fkBag" value="500" style="width:70px"> mL
           <span class="chip" data-bag="250">250</span><span class="chip" data-bag="500">500</span><span class="chip" data-bag="1000">1000</span></div>
         <div class="row"><label class="lab">KCl 농도</label>
@@ -292,7 +293,7 @@
         <span id="lossMlWrap" class="hide"><input class="num" type="text" inputmode="decimal" id="lossMl"> mL / 수액 시간 동안</span>
       </div>
       <div class="row"><label class="lab">퇴근 전 SC</label>
-        <label><input type="checkbox" id="scOn" checked> 남은 결손 SC로</label>
+        <label><input type="checkbox" id="scOn" checked> 남은 결손은 SC로</label>
         <input class="num" type="text" inputmode="decimal" id="scDose" value="20" style="width:56px"> mL/kg
       </div>
       <div class="row"><label class="lab">유지량</label>
@@ -442,13 +443,13 @@
       <input class="num req" type="text" inputmode="decimal" id="kSerum" placeholder="mEq/L"> mEq/L</div>
     <div class="row"><label class="lab">목표 K</label>
       <input class="num" type="text" inputmode="decimal" id="kTarget" placeholder="자동"> mEq/L
-      <span class="note" id="kTargetNote">혈청 K 넣으면 자동</span></div>
+      <span class="note" id="kTargetNote">혈청 K 입력 시 자동</span></div>
     <div class="row"><label class="lab req">수액</label>
       <select id="kBase">
         <option value="4" selected>하트만 (LRS·HS, K 4 mEq/L)</option>
         <option value="0">0.9% NS · 하프 · 0.45% NaCl (K 0 mEq/L)</option>
       </select></div>
-    <div class="row"><label class="lab req">백</label>
+    <div class="row"><label class="lab req">수액 용량</label>
       <input class="num req" type="text" inputmode="decimal" id="kBag" value="500"> mL
       <span class="chip" onclick="setBag(250)">250</span><span class="chip" onclick="setBag(500)">500</span><span class="chip" onclick="setBag(1000)">1000</span></div>
     <div class="row"><label class="lab req">KCl 농도</label>
@@ -593,11 +594,11 @@
     try { localStorage.setItem('fluid_endWeekday', $('endWeekday').value); localStorage.setItem('fluid_endSat', $('endSat').value); } catch (e) {}
   }
   function defaultHours() {
-    var now = new Date(), sat = now.getDay() === 6;
+    var now = new Date(), sat = now.getDay() === 6, sun = now.getDay() === 0;
     var t = (sat ? $('endSat') : $('endWeekday')).value || (sat ? '16:00' : '18:00');
     var p = t.split(':'), end = new Date(now);
     end.setHours(+p[0], +p[1] || 0, 0, 0);
-    return { h: Math.floor((end - now) / 1800000) / 2, label: (sat ? '토요일 ' : '평일 ') + t };
+    return { h: Math.floor((end - now) / 1800000) / 2, label: (sat ? '토요일 ' : '평일 ') + t, sun: sun };
   }
   var hoursAuto = true;
   function applyDefaultHours() {
@@ -612,8 +613,11 @@
     $('segHrMode').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', (b.getAttribute('data-v') === 'auto') === auto); });
     $('hAutoTxt').classList.toggle('hide', !auto); $('hSel').classList.toggle('hide', auto);
     var h = applyDefaultHours();
-    if (!auto) { var v = Math.min(12, Math.max(1, Math.round(h * 2) / 2)); $('hSel').value = String(v); $('hours').value = v; }
+    var dd = defaultHours();
+    if (!auto) { var v = (dd.sun || dd.h < 1) ? 5 : Math.min(12, Math.max(1, Math.round(h * 2) / 2)); $('hSel').value = String(v); $('hours').value = v; }
   }
+  // 기준 시각이 지났거나 1시간 미만, 일요일(휴무)이면 직접 5시간으로 시작
+  function initHours() { var d = defaultHours(); setHrMode(!(d.sun || d.h < 1)); }
   $('segHrMode').querySelectorAll('button').forEach(function (b) {
     b.addEventListener('click', function () { setHrMode(b.getAttribute('data-v') === 'auto'); calc(); });
   });
@@ -863,7 +867,7 @@
   window.pullFromFluid = function () { if (lastBw) $('kBw').value = lastBw; if (lastTotal) $('kRate').value = Math.round(lastTotal); calcK(); };
   function calcK() {
     var target = num('kTarget');
-    $('kTargetNote').textContent = kTargetManual ? '직접 입력' : '혈청 K 넣으면 자동';
+    $('kTargetNote').textContent = kTargetManual ? '직접 입력' : '혈청 K 입력 시 자동';
     document.querySelectorAll('#kTable tr[data-k]').forEach(function (tr) {
       tr.style.background = (target != null && +tr.getAttribute('data-k') === target) ? 'var(--accent-soft)' : '';
     });
@@ -900,12 +904,12 @@
     state.perf = false; $('perfTog').classList.remove('on');
     setDehyd(0);
     var fd = document.querySelector('details.fold-inputs'); if (fd) fd.open = false;
-    setHrMode(true);
+    initHours();
     state.bw = null; showW(); calc();
     try { window.scrollTo(0, 0); } catch (e) {}
   });
 
-  loadEnd(); setHrMode(true);
+  loadEnd(); initHours();
   calc(); calcK();
 })();
 </script>
