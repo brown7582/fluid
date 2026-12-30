@@ -46,8 +46,14 @@
   .suggest { background: var(--accent-soft); border-radius: 8px; padding: 8px 10px; font-size: 14px; margin-top: 8px; display: none; }
   .big { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
   .big small { font-size: 15px; font-weight: 600; color: var(--sub); margin-left: 4px; }
-  .perkg { font-size: 16px; font-weight: 700; margin-top: 2px; }
-  .perkg.warn { color: var(--warn); }
+  .side { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 6px; }
+  .side.warn { color: var(--warn); font-weight: 700; }
+  .s { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 3px; }
+  .scbox { margin-top: 10px; border: 2px solid var(--accent); background: var(--accent-soft); border-radius: 10px;
+           padding: 10px 12px; font-size: 18px; font-weight: 800; color: #1f4f9c; }
+  .scbox .s { color: #4a6fa8; font-size: 13px; }
+  details.minor summary { color: var(--muted); font-size: 12.5px; }
+  .kv div.key { color: var(--text) !important; font-weight: 700; }
   table.tb { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
   table.tb td, table.tb th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; }
   table.tb td.n, table.tb th.n { text-align: right; font-variant-numeric: tabular-nums; }
@@ -92,13 +98,9 @@
     <div class="row"><label class="lab">현재 체중</label>
       <input type="number" id="bw" step="0.1" min="0" placeholder="kg"> kg
     </div>
-    <div class="row"><label class="lab">평소 체중</label>
-      <input type="number" id="usualBw" step="0.1" min="0" placeholder="선택"> kg
-      <span class="note" id="usualOut">선택. 최근 측정값</span>
-    </div>
     <div class="row"><label class="lab">탈수</label>
       <input type="number" id="dehyd" step="1" min="0" max="15" placeholder="%"> %
-      <span class="note">아래 체크리스트 참고</span>
+      <span class="note">체크리스트 체크 시 자동 반영</span>
     </div>
     <div class="row"><label class="lab">수액 시간</label>
       <input type="number" id="hours" step="0.5" min="0.5" value="5"> 시간
@@ -106,17 +108,22 @@
       <span class="chip" onclick="setHours(5)">5</span>
       <span class="chip" onclick="setHours(6)">6</span>
     </div>
+    <details class="minor">
+      <summary>평소 체중 (선택)</summary>
+      <div class="row"><input type="number" id="usualBw" step="0.1" min="0" placeholder="kg"> kg
+        <span class="note" id="usualOut">최근 측정값</span></div>
+    </details>
   </div>
 
   <div class="card">
     <h2>탈수 % 체크리스트</h2>
     <div class="checks" id="dehydChecks">
-      <label><input type="checkbox" data-lo="0" data-hi="4"> 병력상 손실만, 신체검사 정상 <span class="lv">&lt;5%</span></label>
-      <label><input type="checkbox" data-lo="5" data-hi="6"> 피부 탄력 약간 변화, 점막 끈적임 <span class="lv">5–6%</span></label>
-      <label><input type="checkbox" data-lo="6" data-hi="8"> 피부 탄력 감소, 점막 건조 <span class="lv">6–8%</span></label>
-      <label><input type="checkbox" data-lo="8" data-hi="10"> 피부 탄력 확실히 감소, 안구 함몰 <span class="lv">8–10%</span></label>
-      <label><input type="checkbox" data-lo="10" data-hi="12"> 피부 텐트 지속, 각막 광택 소실 <span class="lv">10–12%</span></label>
-      <label><input type="checkbox" data-lo="10" data-hi="12" id="chkPerfusionSign"> 관류 저하: 약한 맥, CRT 지연, 사지 냉감, 정신 둔화 <span class="lv">10–12%+</span></label>
+      <label><input type="checkbox" data-lo="0" data-hi="4" data-v="4"> 병력상 손실만, 신체검사 정상 <span class="lv">&lt;5%</span></label>
+      <label><input type="checkbox" data-lo="5" data-hi="6" data-v="5"> 피부 탄력 약간 변화, 점막 끈적임 <span class="lv">5–6%</span></label>
+      <label><input type="checkbox" data-lo="6" data-hi="8" data-v="7"> 피부 탄력 감소, 점막 건조 <span class="lv">6–8%</span></label>
+      <label><input type="checkbox" data-lo="8" data-hi="10" data-v="9"> 피부 탄력 확실히 감소, 안구 함몰 <span class="lv">8–10%</span></label>
+      <label><input type="checkbox" data-lo="10" data-hi="12" data-v="11"> 피부 텐트 지속, 각막 광택 소실 <span class="lv">10–12%</span></label>
+      <label><input type="checkbox" data-lo="10" data-hi="12" data-v="11" id="chkPerfusionSign"> 관류 저하: 약한 맥, CRT 지연, 사지 냉감, 정신 둔화 <span class="lv">10–12%+</span></label>
     </div>
     <div class="suggest" id="dehydSuggest"></div>
     <details>
@@ -221,8 +228,8 @@
     <h2>결과</h2>
     <div id="resultEmpty" class="sub">체중·탈수 %·수액 시간을 넣으면 계산됩니다.</div>
     <div id="resultBody" class="hide">
-      <div class="big" id="outRate">–<small>mL/h</small></div>
-      <div class="perkg" id="outPerKg">–</div>
+      <div class="big"><span id="outRate">–</span><small>mL/h</small> <span class="side" id="outPerKg"></span></div>
+      <div id="scBig" class="scbox hide"></div>
       <div id="rateWarn" class="alert warn hide"></div>
       <table class="tb">
         <tr><th>항목</th><th class="n">mL/h</th><th class="n">수액 시간 총량</th></tr>
@@ -422,16 +429,16 @@
 
   // 탈수 체크리스트
   function dehydSuggest() {
-    var lo = null, hi = null;
+    var lo = null, hi = null, auto = null;
     document.querySelectorAll('#dehydChecks input').forEach(function (c) {
       if (c.checked) {
         var l = +c.getAttribute('data-lo'), h = +c.getAttribute('data-hi');
-        if (hi == null || h > hi) { hi = h; lo = l; }
+        if (hi == null || h > hi) { hi = h; lo = l; auto = +c.getAttribute('data-v'); }
       }
     });
     var box = $('dehydSuggest');
-    if (hi == null) { box.style.display = 'none'; return; }
-    var html = '추정 범위 <b>' + (hi <= 4 ? '&lt;5%' : lo + '–' + hi + '%') + '</b> &nbsp;';
+    if (hi == null) { box.style.display = 'none'; return null; }
+    var html = '추정 범위 <b>' + (hi <= 4 ? '&lt;5%' : lo + '–' + hi + '%') + '</b> · 자동 ' + auto + '% · 조정 &nbsp;';
     var start = hi <= 4 ? 3 : lo;
     for (var p = start; p <= hi; p++) html += '<span class="chip" data-p="' + p + '">' + p + '%</span> ';
     if ($('chkPerfusionSign').checked) html += '<div style="margin-top:4px;color:#8e2a1f">관류 저하 → 볼루스 먼저</div>';
@@ -439,11 +446,14 @@
     box.querySelectorAll('.chip').forEach(function (ch) {
       ch.addEventListener('click', function () { $('dehyd').value = ch.getAttribute('data-p'); calc(); });
     });
+    return auto;
   }
   document.querySelectorAll('#dehydChecks input').forEach(function (c) {
     c.addEventListener('change', function () {
       if (c.id === 'chkPerfusionSign' && c.checked) { $('perfusion').checked = true; }
-      dehydSuggest(); calc();
+      var a = dehydSuggest();
+      if (a != null) $('dehyd').value = a;
+      calc();
     });
   });
 
@@ -496,9 +506,9 @@
     var perKg = total / bw;
     lastTotal = total; lastBw = bw;
 
-    $('outRate').innerHTML = r0(total) + '<small>mL/h</small>';
+    $('outRate').textContent = r0(total);
     var limit = state.species === 'dog' ? 15 : 10;
-    $('outPerKg').textContent = r1(perKg) + ' mL/kg/h';
+    $('outPerKg').textContent = '(' + r1(perKg) + ' mL/kg/h)';
     $('outPerKg').classList.toggle('warn', perKg > limit);
     var rw = $('rateWarn');
     if (perKg > limit) {
@@ -507,28 +517,33 @@
     } else rw.classList.add('hide');
 
     $('lblDef').textContent = '결손 오늘분 (' + pct + '%)';
-    $('rDef').textContent = r1(defH); $('tDef').textContent = r0(todayDef) + ' mL';
-    $('rMaint').textContent = r1(maintH); $('tMaint').textContent = r0(maintH * h) + ' mL';
-    $('rLoss').textContent = r1(lossH); $('tLoss').textContent = r0(lossH * h) + ' mL';
-    $('rTotal').textContent = r1(total); $('tTotal').textContent = r0(total * h) + ' mL';
+    function cellR(v) { return r1(v) + '<span class="s">(' + r1(v / bw) + ' mL/kg/h)</span>'; }
+    function cellT(v) { return r0(v) + ' mL<span class="s">(' + r1(v / bw) + ' mL/kg)</span>'; }
+    $('rDef').innerHTML = cellR(defH); $('tDef').innerHTML = cellT(todayDef);
+    $('rMaint').innerHTML = cellR(maintH); $('tMaint').innerHTML = cellT(maintH * h);
+    $('rLoss').innerHTML = cellR(lossH); $('tLoss').innerHTML = cellT(lossH * h);
+    $('rTotal').innerHTML = cellR(total); $('tTotal').innerHTML = cellT(total * h);
 
     var remain = defAdj - todayDef;
     var sc = 0;
     if ($('scOn').checked && remain > 0) sc = Math.min(remain, (num('scDose') || 0) * bw);
     var left = Math.max(0, remain - sc);
-    var kv = '<div>결손 전체</div><div>' + r0(deficit) + ' mL</div>';
-    if (bolus > 0) kv += '<div>볼루스 차감 후</div><div>' + r0(defAdj) + ' mL</div>';
-    kv += '<div>오늘 IV (' + pct + '%)</div><div>' + r0(todayDef) + ' mL</div>';
-    kv += '<div>퇴근 전 SC</div><div>' + r0(sc) + ' mL</div>';
-    kv += '<div>남은 결손 (다음 날 재평가)</div><div>' + r0(left) + ' mL</div>';
+    function mk(v) { return r0(v) + ' mL<span class="s">(' + r1(v / bw) + ' mL/kg)</span>'; }
+    var kv = '<div>결손 전체</div><div>' + mk(deficit) + '</div>';
+    if (bolus > 0) kv += '<div>볼루스 차감 후</div><div>' + mk(defAdj) + '</div>';
+    kv += '<div>오늘 IV 결손분 (' + pct + '%)</div><div>' + mk(todayDef) + '</div>';
+    kv += '<div' + (sc > 0 ? ' class="key"' : '') + '>퇴근 전 SC</div><div>' + mk(sc) + '</div>';
+    kv += '<div' + (left > 0 ? ' class="key"' : '') + '>남은 결손 (다음 날 재평가)</div><div>' + mk(left) + '</div>';
     $('defSummary').innerHTML = kv;
 
     var sa = $('scAlert');
     if (sc > 0) {
       var sMin = Math.max(1, Math.ceil(sc / (20 * bw))), sMax = Math.max(1, Math.ceil(sc / (10 * bw)));
-      sa.innerHTML = 'SC ' + r0(sc) + ' mL → ' + (sMin === sMax ? sMin : sMin + '–' + sMax) + '부위 (부위당 10–20 mL/kg)';
-      sa.classList.remove('hide');
-    } else sa.classList.add('hide');
+      $('scBig').innerHTML = '퇴근 전 SC ' + r0(sc) + ' mL<span class="s">(' + r1(sc / bw) + ' mL/kg)</span> · ' +
+        (sMin === sMax ? sMin : sMin + '–' + sMax) + '부위<span class="s">(부위당 10–20 mL/kg)</span>';
+      $('scBig').classList.remove('hide');
+    } else $('scBig').classList.add('hide');
+    sa.classList.add('hide');
 
     var ra = $('riskAlert'), msgs = [];
     if ($('riskHeart').checked) msgs.push('심장질환: SC 주의, 탈수 없으면 SC 금지. 가능하면 경구 수분');
