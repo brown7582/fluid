@@ -9,7 +9,7 @@
     --bg: #f6f7f9; --card: #fff; --text: #1d2330; --sub: #5b6475; --muted: #8a93a3;
     --line: #e2e6ec; --accent: #2f6fd6; --accent-soft: #e8f0fc;
     --warn: #b7791f; --warn-bg: #fff6e0; --danger: #c0392b; --danger-bg: #fdecea;
-    --req: #d9822b; --req-bg: #fff8ee; --req-line: #f0c48f;
+    --req: #d63c3c; --req-bg: #fff; --req-line: #cfd6e0;
     --opt-bg: #f3f5f8;
   }
   * { box-sizing: border-box; }
@@ -40,7 +40,7 @@
   .card h2 { font-size: 15px; margin: 0 0 8px; }
   .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 9px 0; }
   .row > label.lab { min-width: 64px; font-weight: 700; color: var(--sub); font-size: 14px; }
-  .row > label.lab.req { color: var(--req); }
+  .row > label.lab.req::after { content: " *"; color: var(--req); font-weight: 800; }
   input.num { width: 84px; padding: 8px; border: 1px solid var(--line); border-radius: 7px; font-size: 16px; background: #fff; }
   input.req { background: var(--req-bg); border-color: var(--req-line); }
   select { padding: 7px 8px; border: 1px solid var(--line); border-radius: 7px; font-size: 14px; background: #fff; }
@@ -86,7 +86,7 @@
   .wval .v { font-size: 24px; font-weight: 800; line-height: 1.1; }
   .wval .v.ph { color: var(--muted); font-size: 18px; font-weight: 600; }
   .wval .h { font-size: 11.5px; color: var(--muted); }
-  .wval .ar { position: absolute; top: 50%; transform: translateY(-50%); color: #c9a272; font-size: 18px; }
+  .wval .ar { position: absolute; top: 50%; transform: translateY(-50%); color: #9fb0c8; font-size: 18px; }
   .wval .ar.l { left: 10px; } .wval .ar.r { right: 10px; }
   .wval.active { border-color: var(--accent); background: var(--accent-soft); }
   .wval input { width: 110px; font-size: 22px; font-weight: 800; text-align: center; border: 1px solid var(--accent); border-radius: 8px; padding: 4px; }
@@ -159,6 +159,10 @@
       <div class="seg even" id="segSpecies"><button data-v="dog" class="on">개</button><button data-v="cat">고양이</button></div>
     </div>
 
+    <div class="row"><label class="lab req">방식</label>
+      <div class="seg even" id="segCalc"><button data-v="deficit" class="on">결손 계산</button><button data-v="fold">fold</button></div>
+    </div>
+
     <div class="row"><label class="lab req">체중</label>
       <div class="wpad">
         <button class="wbtn" id="wMinus" type="button">−</button>
@@ -180,6 +184,15 @@
       <span id="hoursWrap" class="hide"><input class="num req" id="hours" type="text" inputmode="decimal" style="width:64px"> 시간</span>
     </div>
 
+    <div class="row hide" id="foldRow"><label class="lab req">fold</label>
+      <div class="seg hrs" id="segFold">
+        <button data-f="1">1</button><button data-f="1.5">1.5</button><button data-f="2" class="on">2</button><button data-f="3">3</button>
+        <button data-f="x" class="direct" id="fDirect">직접</button>
+      </div>
+      <span id="foldInWrap" class="hide"><input class="num req" id="foldVal" type="text" inputmode="decimal" value="2" style="width:56px"> fold</span>
+    </div>
+
+    <div id="deficitRows">
     <div class="row"><label class="lab req">결손</label>
       <div class="seg" id="segMode"><button data-v="aggr" class="on">적극</button><button data-v="safe">안전</button><button data-v="custom">직접</button></div>
       <span id="customWrap" class="hide"><input class="num req" type="text" inputmode="decimal" id="customPct" value="60" style="width:60px"> %</span>
@@ -208,6 +221,7 @@
     </div>
     <div class="row" id="dehydFine" style="margin-top:0"><span class="note">미세 조정</span>
       <button class="chip" id="dMinus">−1</button><b id="dehydShow">0%</b><button class="chip" id="dPlus">+1</button>
+    </div>
     </div>
 
     <details class="fold-inputs">
@@ -471,7 +485,7 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var state = { species: 'dog', mode: 'aggr', bw: null, dehyd: 0, perf: false, risks: {} };
+  var state = { species: 'dog', mode: 'aggr', calc: 'deficit', bw: null, dehyd: 0, perf: false, risks: {} };
   var lastTotal = null, lastBw = null, copyText = '', kInfo = null;
   var FOLD = 2.5; // mL/kg/h
 
@@ -502,6 +516,24 @@
     });
   }
   bindSeg('segSpecies', 'species');
+  bindSeg('segCalc', 'calc', function () {
+    var f = state.calc === 'fold';
+    $('foldRow').classList.toggle('hide', !f); $('deficitRows').classList.toggle('hide', f);
+  });
+  $('segFold').querySelectorAll('button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      $('segFold').querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      var f = b.getAttribute('data-f');
+      if (f === 'x') { $('foldInWrap').classList.remove('hide'); $('foldVal').value = ''; $('foldVal').focus(); }
+      else { $('foldInWrap').classList.add('hide'); $('foldVal').value = f; $('fDirect').textContent = '직접'; }
+      calc();
+    });
+  });
+  $('foldVal').addEventListener('input', function () {
+    var v = num('foldVal'); if (!$('foldInWrap').classList.contains('hide')) $('fDirect').textContent = v ? v + 'fold' : '직접';
+    calc();
+  });
   bindSeg('segMode', 'mode', function () { $('customWrap').classList.toggle('hide', state.mode !== 'custom'); });
 
   // ---------- 위험 요인 ----------
@@ -710,6 +742,11 @@
     var maintH = maintPerDay(bw) / 24;
     var lm = $('lossMode').value, lossH = 0;
     if (lm === 'ml') lossH = (num('lossMl') || 0) / h; else if (lm !== 'none') lossH = maintH * parseFloat(lm);
+    var foldMode = state.calc === 'fold';
+    if (foldMode) {
+      var fv = num('foldVal') || 0;
+      deficit = 0; defAdj = 0; todayDef = 0; lossH = 0; maintH = fv * FOLD * bw;
+    }
     var defH = todayDef / h, total = defH + maintH + lossH, perKg = total / bw;
     lastTotal = total; lastBw = bw;
 
@@ -723,7 +760,7 @@
     else rw.classList.add('hide');
 
     var bb = $('bolusBox');
-    if (state.perf) {
+    if (state.perf && !foldMode) {
       var dog = state.species === 'dog', lo = dog ? 15 : 5, hi = dog ? 20 : 10;
       bb.innerHTML = '<b>관류 저하 → 볼루스 먼저</b>: ' + lo + '–' + hi + ' mL/kg = ' + r0(lo * bw) + '–' + r0(hi * bw) +
         ' mL, 15–30분. 재평가 후 반복 여부 결정' + (dog ? '' : '. 고양이: 가온 병행, 과수화 위험 인자(OR 5.1)');
@@ -733,22 +770,27 @@
     function cellR(v) { return r1(v) + '<span class="s">(' + r1(v / bw) + ' mL/kg/h)</span>'; }
     function cellT(v) { return r0(v) + ' mL<span class="s">(' + r1(v / bw) + ' mL/kg)</span>'; }
     $('lblDef').textContent = '결손 오늘분 (' + pct + '%)';
+    document.querySelector('#resultBody table.tb').querySelectorAll('tr')[2].cells[0].textContent = foldMode ? 'fold (' + (num('foldVal') || 0) + ' × 2.5 mL/kg/h)' : '유지량';
+    var trs = document.querySelector('#resultBody table.tb').querySelectorAll('tr');
+    trs[1].classList.toggle('hide', foldMode); trs[3].classList.toggle('hide', foldMode);
     $('rDef').innerHTML = cellR(defH); $('tDef').innerHTML = cellT(todayDef);
     $('rMaint').innerHTML = cellR(maintH); $('tMaint').innerHTML = cellT(maintH * h);
     $('rLoss').innerHTML = cellR(lossH); $('tLoss').innerHTML = cellT(lossH * h);
     $('rTotal').innerHTML = cellR(total); $('tTotal').innerHTML = cellT(total * h);
 
     var remain = defAdj - todayDef, sc = 0;
-    if ($('scOn').checked && remain > 0) sc = Math.min(remain, (num('scDose') || 0) * bw);
+    if (!foldMode && $('scOn').checked && remain > 0) sc = Math.min(remain, (num('scDose') || 0) * bw);
     var left = Math.max(0, remain - sc);
     function mk(v) { return r0(v) + ' mL<span class="s">(' + r1(v / bw) + ' mL/kg)</span>'; }
     var modeName = { aggr: '적극', safe: '안전', custom: '직접' }[state.mode];
-    var kv = '<div>결손 옵션</div><div>' + modeName + ' ' + pct + '%<span class="s">(위험 ' + (risky ? risks.join('·') : '없음') + ')</span></div>';
+    var kv = foldMode ? '<div>방식</div><div>fold ' + (num('foldVal') || 0) + '<span class="s">(결손·SC 계산 없음)</span></div>' : '<div>결손 옵션</div><div>' + modeName + ' ' + pct + '%<span class="s">(위험 ' + (risky ? risks.join('·') : '없음') + ')</span></div>';
+    if (!foldMode) {
     kv += '<div>결손 전체 (' + d + '%)</div><div>' + mk(deficit) + '</div>';
     if (bolus > 0) kv += '<div>볼루스 차감 후</div><div>' + mk(defAdj) + '</div>';
     kv += '<div>오늘 IV 결손분</div><div>' + mk(todayDef) + '</div>';
     kv += '<div' + (sc > 0 ? ' class="key"' : '') + '>퇴근 전 SC</div><div>' + mk(sc) + '</div>';
     kv += '<div' + (left > 0 ? ' class="key"' : '') + '>남은 결손 (다음 날 재평가)</div><div>' + mk(left) + '</div>';
+    }
     $('defSummary').innerHTML = kv;
 
     if (sc > 0) {
@@ -763,7 +805,7 @@
     calcFluidK(bw, total);
     var ftSel = $('fluidType').selectedOptions[0], ftName = ftSel && ftSel.getAttribute('data-name');
     var line = (ftName ? ftName + ' ' : '수액 ') + r0(total) + ' mL/h (' + r1(perKg) + ' mL/kg/h, ' + foldOf(perKg) + 'fold) × ' + h + '시간 = ' + r0(total * h) + ' mL';
-    if (d > 0) line += ' / 탈수 ' + d + '% 결손 ' + r0(deficit) + ' mL 중 오늘 IV ' + r0(todayDef) + ' mL (' + pct + '%)';
+    if (d > 0 && !foldMode) line += ' / 탈수 ' + d + '% 결손 ' + r0(deficit) + ' mL 중 오늘 IV ' + r0(todayDef) + ' mL (' + pct + '%)';
     if (sc > 0) line += ' / 퇴근 전 SC ' + r0(sc) + ' mL';
     if (left > 0) line += ' / 남은 결손 ' + r0(left) + ' mL';
     if (kInfo) line += ' / KCl ' + r1(kInfo.kclMl) + ' mL per ' + num('fkBag') + ' mL (K ' + kInfo.target + ' mEq/L' + (kInfo.kRate != null ? ', ' + r2(kInfo.kRate) + ' mEq/kg/h' : '') + ')';
