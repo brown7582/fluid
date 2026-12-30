@@ -26,7 +26,7 @@
   main { max-width: 1180px; margin: 0 auto; padding: 12px; }
 
   /* 상단 요약 (결과 있을 때만) */
-  .sumbar { position: sticky; top: 0; z-index: 10; background: var(--card); border: 2px solid var(--accent);
+  .sumbar { min-height: 56px; position: sticky; top: 0; z-index: 10; background: var(--card); border: 2px solid var(--accent);
             border-radius: 12px; padding: 8px 14px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.08);
             display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; }
   .sumbar .rate { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
@@ -129,6 +129,7 @@
   @media (max-width: 600px) {
     main { padding: 8px; }
     .card { padding: 10px 12px; }
+    .sumbar { min-height: 76px; }
     .sumbar .rate { font-size: 26px; }
     .big { font-size: 26px; }
     .seg.hrs button { min-width: 36px; }
@@ -149,8 +150,8 @@
 <!-- ===================== 수액 속도 ===================== -->
 <section id="pageFluid">
 
-<div class="sumbar hide" id="sumBar">
-  <span><span class="rate"><span id="sumRate"></span><small>mL/h</small></span> <span class="side" id="sumSide"></span></span>
+<div class="sumbar" id="sumBar">
+  <span id="sumMain" class="hide"><span class="rate"><span id="sumRate"></span><small>mL/h</small></span> <span class="side" id="sumSide"></span></span>
   <span class="scline hide" id="sumSc"></span>
 </div>
 
@@ -285,7 +286,7 @@
 <!-- 결과 -->
 <div>
   <div class="card" id="resultCard">
-    <div id="resultEmpty" class="sub">체중을 넣으면 계산됩니다.</div>
+    <div id="resultEmpty" class="sub"></div>
     <div id="resultBody" class="hide">
       <div class="big"><span id="outRate">–</span><small>mL/h</small> <span class="side" id="outPerKg"></span></div>
       <div id="scBig" class="scbox hide"></div>
@@ -737,10 +738,10 @@
 
     if (!bw || !h) {
       calcFluidK(bw, null);
-      $('resultEmpty').classList.remove('hide'); $('resultBody').classList.add('hide'); $('sumBar').classList.add('hide');
+      $('resultEmpty').classList.remove('hide'); $('resultBody').classList.add('hide'); $('sumMain').classList.add('hide'); $('sumSc').classList.add('hide');
       lastTotal = null; lastBw = bw || null; copyText = ''; return;
     }
-    $('resultEmpty').classList.add('hide'); $('resultBody').classList.remove('hide'); $('sumBar').classList.remove('hide');
+    $('resultEmpty').classList.add('hide'); $('resultBody').classList.remove('hide'); $('sumMain').classList.remove('hide');
 
     var deficit = bw * d * 10;
     var bolus = (state.perf && $('subtractBolus').checked) ? (num('bolusGiven') || 0) : 0;
