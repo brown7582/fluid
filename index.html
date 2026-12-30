@@ -216,9 +216,9 @@
     <div class="row"><label class="lab">수액</label>
       <select id="fluidType">
         <option value="" selected>선택 안 함</option>
-        <option value="0" data-name="0.9% NaCl">0.9% NaCl (K 0)</option>
-        <option value="4" data-name="LRS">LRS·하트만 (K 4)</option>
-        <option value="5" data-name="Plasma-Lyte">Plasma-Lyte·Normosol-R (K 5)</option>
+        <option value="4" data-name="하트만(HS)">하트만 (LRS·HS, K 4)</option>
+        <option value="0" data-name="0.9% NS">0.9% NS (K 0)</option>
+        <option value="0" data-name="0.45% NaCl">0.45% NaCl (K 0)</option>
       </select>
     </div>
 
@@ -418,7 +418,7 @@
       <li>속도 = 오늘분 결손 ÷ 시간 + 유지량 ÷ 24 + 지속 손실</li>
       <li>경고선: 개 15, 고양이 10 mL/kg/h (병원 기준)</li>
       <li>fold = mL/kg/h ÷ 2.5. AAHA Box 1: 2fold로 5% 교정 약 33시간</li>
-      <li>SC: 20–30 mL/kg, 부위당 10–20 mL/kg. LRS·Plasma-Lyte·Normosol-R. 0.9% NaCl SC는 통증. 정상 수화 동물엔 금지</li>
+      <li>SC: 20–30 mL/kg, 부위당 10–20 mL/kg. 하트만(LRS) 사용. 0.9% NS SC는 통증. 정상 수화 동물엔 금지</li>
       <li>지속 손실: 패드 무게 1 g ≈ 1 mL, 배수 추정 VIN(0.5–1.5배)</li>
       <li>관류 저하 볼루스: 개 15–20, 고양이 5–10 mL/kg, 15–30분 (AAHA 2024)</li>
     </ul>
@@ -451,9 +451,8 @@
       <span class="note" id="kTargetNote">혈청 K 넣으면 자동</span></div>
     <div class="row"><label class="lab req">수액</label>
       <select id="kBase">
-        <option value="0">0.9% NaCl (K 0)</option>
-        <option value="4" selected>LRS·하트만 (K 4)</option>
-        <option value="5">Plasma-Lyte·Normosol-R (K 5)</option>
+        <option value="4" selected>하트만 (LRS·HS, K 4)</option>
+        <option value="0">0.9% NS · 0.45% NaCl (K 0)</option>
       </select></div>
     <div class="row"><label class="lab req">백</label>
       <input class="num req" type="text" inputmode="decimal" id="kBag" value="500"> mL
@@ -832,7 +831,7 @@
     } else { $('scBig').classList.add('hide'); $('sumSc').classList.add('hide'); }
 
     calcFluidK(bw, total);
-    var ftSel = $('fluidType').selectedOptions[0], ftName = ftSel && ftSel.getAttribute('data-name');
+    var ftSel = $('fluidType').options[$('fluidType').selectedIndex], ftName = ftSel && ftSel.getAttribute('data-name');
     var line = (ftName ? ftName + ' ' : '수액 ') + r0(total) + ' mL/h (' + r1(perKg) + ' mL/kg/h, ' + foldOf(perKg) + 'fold) × ' + h + '시간 = ' + r0(total * h) + ' mL';
     if (d > 0 && !foldMode) line += ' / 탈수 ' + d + '% 결손 ' + r0(deficit) + ' mL 중 오늘 IV ' + r0(todayDef) + ' mL (' + pct + '%)';
     if (sc > 0) line += ' / 퇴근 전 SC ' + r0(sc) + ' mL';
