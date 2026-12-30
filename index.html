@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수액 계산기 · 브라운동물병원</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #1d2330; --sub: #5b6475; --muted: #8a93a3;
+    --line: #e2e6ec; --accent: #2f6fd6; --accent-soft: #e8f0fc;
+    --warn: #b7791f; --warn-bg: #fff6e0; --danger: #c0392b; --danger-bg: #fdecea; --ok: #2e7d4f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+         background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.5; }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 14px 20px;
+           display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  .tabs { display: flex; gap: 6px; }
+  .tabs button { border: 1px solid var(--line); background: var(--card); padding: 7px 14px; border-radius: 8px;
+                 font-size: 14px; cursor: pointer; color: var(--sub); }
+  .tabs button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  main { max-width: 1180px; margin: 0 auto; padding: 18px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+  .card h2 { font-size: 15px; margin: 0 0 10px; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+  .row > label.lab { min-width: 118px; font-weight: 600; color: var(--sub); font-size: 14px; }
+  input[type=number] { width: 96px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; font-size: 15px; }
+  select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; font-size: 14px; background: #fff; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: #fff; padding: 6px 12px; font-size: 14px; cursor: pointer; color: var(--sub); border-right: 1px solid var(--line); }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 3px 10px; font-size: 13px; cursor: pointer; color: var(--sub); }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .note { color: var(--muted); font-size: 12.5px; }
+  .checks label { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; font-size: 14px; cursor: pointer; }
+  .checks label .lv { margin-left: auto; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+  details { margin-top: 8px; }
+  details summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+  details .more { font-size: 13px; color: var(--sub); padding: 6px 0 2px 4px; }
+  details .more ul { margin: 4px 0; padding-left: 18px; }
+  details .more li { margin: 2px 0; }
+  .suggest { background: var(--accent-soft); border-radius: 8px; padding: 8px 10px; font-size: 14px; margin-top: 8px; display: none; }
+  .big { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
+  .big small { font-size: 15px; font-weight: 600; color: var(--sub); margin-left: 4px; }
+  .perkg { font-size: 16px; font-weight: 700; margin-top: 2px; }
+  .perkg.warn { color: var(--warn); }
+  table.tb { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+  table.tb td, table.tb th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+  table.tb td.n, table.tb th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  table.tb tr.sum td { font-weight: 700; border-bottom: 0; }
+  .alert { border-radius: 8px; padding: 8px 10px; font-size: 13.5px; margin-top: 8px; }
+  .alert.warn { background: var(--warn-bg); color: #7a5410; }
+  .alert.danger { background: var(--danger-bg); color: #8e2a1f; }
+  .alert.info { background: var(--accent-soft); color: #1f4f9c; }
+  .hide { display: none !important; }
+  ul.mon { margin: 4px 0; padding-left: 18px; font-size: 14px; }
+  ul.mon li { margin: 2px 0; }
+  .src { font-size: 12px; color: var(--muted); }
+  .src a { color: var(--muted); }
+  .sub { font-size: 13px; color: var(--sub); }
+  .kv { display: grid; grid-template-columns: auto auto; gap: 4px 14px; font-size: 14px; margin-top: 8px; }
+  .kv div:nth-child(odd) { color: var(--sub); }
+  .kv div:nth-child(even) { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  footer { max-width: 1180px; margin: 0 auto; padding: 0 18px 30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>수액 계산기</h1>
+  <div class="tabs">
+    <button id="tabFluid" class="on" onclick="showTab('fluid')">수액 속도</button>
+    <button id="tabK" onclick="showTab('k')">칼륨(K) 보충표</button>
+  </div>
+</header>
+
+<main>
+<!-- ===================== 수액 속도 ===================== -->
+<section id="pageFluid">
+<div class="grid">
+<div>
+  <div class="card">
+    <h2>기본 입력</h2>
+    <div class="row"><label class="lab">종</label>
+      <div class="seg" id="segSpecies">
+        <button data-v="dog" class="on">개</button><button data-v="cat">고양이</button>
+      </div>
+    </div>
+    <div class="row"><label class="lab">현재 체중</label>
+      <input type="number" id="bw" step="0.1" min="0" placeholder="kg"> kg
+    </div>
+    <div class="row"><label class="lab">평소 체중</label>
+      <input type="number" id="usualBw" step="0.1" min="0" placeholder="선택"> kg
+      <span class="note" id="usualOut">선택. 최근 측정값</span>
+    </div>
+    <div class="row"><label class="lab">탈수</label>
+      <input type="number" id="dehyd" step="1" min="0" max="15" placeholder="%"> %
+      <span class="note">아래 체크리스트 참고</span>
+    </div>
+    <div class="row"><label class="lab">수액 시간</label>
+      <input type="number" id="hours" step="0.5" min="0.5" value="5"> 시간
+      <span class="chip" onclick="setHours(4)">4</span>
+      <span class="chip" onclick="setHours(5)">5</span>
+      <span class="chip" onclick="setHours(6)">6</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>탈수 % 체크리스트</h2>
+    <div class="checks" id="dehydChecks">
+      <label><input type="checkbox" data-lo="0" data-hi="4"> 병력상 손실만, 신체검사 정상 <span class="lv">&lt;5%</span></label>
+      <label><input type="checkbox" data-lo="5" data-hi="6"> 피부 탄력 약간 변화, 점막 끈적임 <span class="lv">5–6%</span></label>
+      <label><input type="checkbox" data-lo="6" data-hi="8"> 피부 탄력 감소, 점막 건조 <span class="lv">6–8%</span></label>
+      <label><input type="checkbox" data-lo="8" data-hi="10"> 피부 탄력 확실히 감소, 안구 함몰 <span class="lv">8–10%</span></label>
+      <label><input type="checkbox" data-lo="10" data-hi="12"> 피부 텐트 지속, 각막 광택 소실 <span class="lv">10–12%</span></label>
+      <label><input type="checkbox" data-lo="10" data-hi="12" id="chkPerfusionSign"> 관류 저하: 약한 맥, CRT 지연, 사지 냉감, 정신 둔화 <span class="lv">10–12%+</span></label>
+    </div>
+    <div class="suggest" id="dehydSuggest"></div>
+    <details>
+      <summary>판단 오차 요인</summary>
+      <div class="more"><ul>
+        <li>비만: 피부 빨리 복귀 → 과소평가</li>
+        <li>노령·악액질: 피부 늦게 복귀 → 과대평가</li>
+        <li>어린 동물: 피부 소견 신뢰 낮음</li>
+        <li>헐떡임: 점막 건조, 탈수 아닐 수 있음</li>
+        <li>오심·침흘림: 점막 촉촉, 탈수 가려짐</li>
+        <li>AKI·CKD: 탈수 없이 구강 건조 가능</li>
+        <li>평가 부위 고정: 목덜미·등, 매번 같은 곳</li>
+        <li>보조: 급성 체중 감소 1 kg ≈ 수분 1 L / PCV·TS 상승(빈혈이면 TS만) / USG 상승(신기능 정상일 때만)</li>
+        <li>5% 미만: 신체검사로 감지 불가</li>
+        <li>고양이: 쇼크에도 빈맥 없을 수 있음, 서맥·저체온 가능</li>
+      </ul>
+      <div class="src">AAHA 2024 Table 3 · MSD Vet Manual · Clinician's Brief</div></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>오늘 넣을 결손</h2>
+    <div class="row"><label class="lab">옵션</label>
+      <div class="seg" id="segMode">
+        <button data-v="aggr" class="on">적극</button><button data-v="safe">안전</button><button data-v="custom">직접</button>
+      </div>
+      <span id="customWrap" class="hide"><input type="number" id="customPct" min="0" max="100" step="5" value="60"> %</span>
+    </div>
+    <div class="sub" id="modeDesc"></div>
+    <div class="row"><label class="lab">위험 요인</label>
+      <div class="checks" style="display:flex;flex-wrap:wrap;gap:4px 14px">
+        <label><input type="checkbox" id="riskCat" disabled> 고양이</label>
+        <label><input type="checkbox" class="risk" id="riskHeart"> 심장질환·새 잡음·갈롭</label>
+        <label><input type="checkbox" class="risk" id="riskRenal"> 신장질환</label>
+        <label><input type="checkbox" class="risk" id="riskAlb"> 저알부민·저단백</label>
+        <label><input type="checkbox" class="risk" id="riskOld"> 노령</label>
+        <label><input type="checkbox" class="risk" id="riskLiver"> 간질환</label>
+      </div>
+    </div>
+    <details>
+      <summary>근거 더보기</summary>
+      <div class="more"><ul>
+        <li>적극: 위험 없음 75%, 위험 있음 50% (기본값)</li>
+        <li>안전: 위험 없음 50%, 위험 있음 40%</li>
+        <li>AAHA 2024: 결손 교정 12–24시간 → 5시간이면 결손의 21–42%에 해당</li>
+        <li>4–6시간 전부 투여 = AAHA 속도의 2–6배</li>
+        <li>MSD: 4–12시간 (4–6시간이 권고 안에 드는 유일한 출처)</li>
+        <li>VIN 8–24시간, 고양이 자료(Royal Canin) 24–48시간, DiBartola 24시간</li>
+        <li>AAHA 2024 Section 8: 야간 감시 불가 → 진료 시간 IV, 퇴근 전 SC, 낮 속도 약간 높게(수치 없음)</li>
+        <li>위험군(AAHA 2024 Section 6): 신장·심장·간 질환, 고양이·소형견, 대량 수액, 장시간 마취</li>
+        <li>비율 자체는 병원 기준, 가이드라인 수치 아님</li>
+      </ul></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>선택 입력</h2>
+    <div class="row"><label class="lab">유지량 공식</label>
+      <select id="maintFormula">
+        <option value="allo" selected>체중^0.75 (개 132, 고양이 80)</option>
+        <option value="linear">mL/kg (개 60, 고양이 40 /일)</option>
+        <option value="plus70">30 × 체중 + 70</option>
+      </select>
+    </div>
+    <div class="note">AAHA 2024: 공식 간 우열 근거 없음. 4–6시간 수액에선 차이 작음</div>
+
+    <div class="row" style="margin-top:12px"><label class="lab">지속 손실</label>
+      <select id="lossMode">
+        <option value="none" selected>없음</option>
+        <option value="ml">직접 입력 (mL)</option>
+        <option value="0.5">유지량 × 0.5</option>
+        <option value="1">유지량 × 1</option>
+        <option value="1.5">유지량 × 1.5</option>
+      </select>
+      <span id="lossMlWrap" class="hide"><input type="number" id="lossMl" min="0" step="10"> mL / 수액 시간 동안</span>
+    </div>
+    <div class="note">구토·설사·다뇨. 패드 무게 1 g ≈ 1 mL. 배수 추정은 VIN(0.5–1.5배). 구토 1회당 mL는 신뢰할 수치 없음</div>
+
+    <div class="row" style="margin-top:12px"><label class="lab">관류 저하</label>
+      <label><input type="checkbox" id="perfusion"> 있음 (볼루스 먼저)</label>
+    </div>
+    <div id="bolusBox" class="hide">
+      <div class="alert danger" id="bolusText"></div>
+      <div class="row"><label class="lab">투여한 볼루스</label>
+        <input type="number" id="bolusGiven" min="0" step="10"> mL
+        <label><input type="checkbox" id="subtractBolus"> 결손에서 빼기</label>
+      </div>
+      <div class="note">기본: 빼지 않음. 빼기 여부는 출처마다 다름</div>
+    </div>
+
+    <div class="row" style="margin-top:12px"><label class="lab">퇴근 전 SC</label>
+      <label><input type="checkbox" id="scOn" checked> 남은 결손 SC로</label>
+      <input type="number" id="scDose" min="5" max="30" step="5" value="20"> mL/kg
+    </div>
+    <div class="note">AAHA 2024: 20–30 mL/kg, 부위당 10–20 mL/kg. LRS·Plasma-Lyte·Normosol-R. 0.9% NaCl SC는 통증. 정상 수화 동물엔 금지</div>
+  </div>
+</div>
+
+<!-- 결과 -->
+<div>
+  <div class="card" id="resultCard">
+    <h2>결과</h2>
+    <div id="resultEmpty" class="sub">체중·탈수 %·수액 시간을 넣으면 계산됩니다.</div>
+    <div id="resultBody" class="hide">
+      <div class="big" id="outRate">–<small>mL/h</small></div>
+      <div class="perkg" id="outPerKg">–</div>
+      <div id="rateWarn" class="alert warn hide"></div>
+      <table class="tb">
+        <tr><th>항목</th><th class="n">mL/h</th><th class="n">수액 시간 총량</th></tr>
+        <tr><td id="lblDef">결손(오늘분)</td><td class="n" id="rDef"></td><td class="n" id="tDef"></td></tr>
+        <tr><td>유지량</td><td class="n" id="rMaint"></td><td class="n" id="tMaint"></td></tr>
+        <tr><td>지속 손실</td><td class="n" id="rLoss"></td><td class="n" id="tLoss"></td></tr>
+        <tr class="sum"><td>합계 (IV)</td><td class="n" id="rTotal"></td><td class="n" id="tTotal"></td></tr>
+      </table>
+      <div class="kv" id="defSummary"></div>
+      <div id="scAlert" class="alert info hide"></div>
+      <div id="riskAlert" class="alert warn hide"></div>
+      <details>
+        <summary>계산식</summary>
+        <div class="more"><ul>
+          <li>결손(mL) = 체중(kg) × 탈수% × 10. 0.6 곱하지 않음 (AAHA 2024, DiBartola. MSD 한 페이지만 × 0.6)</li>
+          <li>유지량: 개 132 × BW^0.75 / 고양이 80 × BW^0.75 mL/일 (AAHA 2024 Table 9)</li>
+          <li>속도 = 오늘분 결손 ÷ 시간 + 유지량 ÷ 24 + 지속 손실</li>
+          <li>경고선: 개 15, 고양이 10 mL/kg/h. 병원 기준, 가이드라인 수치 없음</li>
+        </ul></div>
+      </details>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>감시 항목</h2>
+    <ul class="mon">
+      <li>체중: 시작 전·종료 시. 기준 대비 10% 이상 증가 → 과수화</li>
+      <li>호흡수·호흡 노력: 1–2시간마다</li>
+      <li>장액성 콧물, 결막 부종, 하악간·사지 부종</li>
+      <li>새 잡음·갈롭 (특히 고양이)</li>
+      <li>SpO2 저하</li>
+      <li>GI 증상: 복부 팽만, 구토, 설사</li>
+      <li>혈압: 과수화에도 대개 변화 없음</li>
+      <li id="monRisk" class="hide"><b>위험군: 최소 2시간마다 전체 재평가</b></li>
+    </ul>
+    <details>
+      <summary>근거 더보기</summary>
+      <div class="more"><ul>
+        <li>AAHA 2024 Table 15: 과수화 징후</li>
+        <li>AAHA 2024 Section 8: 위험군 최소 2시간마다, 호흡수 1–2시간마다, 체중 하루 2–3회</li>
+        <li>요도폐색 고양이 과수화 위험(Ostroski 2017, JVECC): 내원 시 볼루스 OR 5.1, 새 잡음 OR 4.5, 갈롭 OR 75. 과수화 고양이 6마리 중 5마리 심장질환</li>
+        <li>MSD: 체중 12–15% 이상 증가, PCV·TS 급감도 과수화 신호</li>
+      </ul></div>
+    </details>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ===================== 칼륨 보충표 ===================== -->
+<section id="pageK" class="hide">
+<div class="grid">
+<div>
+  <div class="card">
+    <h2>칼륨(K) 보충 기준표</h2>
+    <table class="tb" id="kTable">
+      <tr><th>혈청 K (mEq/L)</th><th class="n">수액 K (mEq/L)</th><th class="n">최대 속도 (mL/kg/h)</th></tr>
+      <tr data-k="20"><td>3.5–5.0 (유지)</td><td class="n">20</td><td class="n">25</td></tr>
+      <tr data-k="30"><td>3.0–3.4 (경도)</td><td class="n">30</td><td class="n">17</td></tr>
+      <tr data-k="40"><td>2.5–2.9 (중등도)</td><td class="n">40</td><td class="n">12</td></tr>
+      <tr data-k="60"><td>2.0–2.4 (중증)</td><td class="n">60</td><td class="n">8</td></tr>
+      <tr data-k="80"><td>&lt;2.0 (생명 위험)</td><td class="n">80</td><td class="n">6</td></tr>
+    </table>
+    <div class="note" style="margin-top:6px">최대 속도 = K 0.5 mEq/kg/h 넘지 않는 수액 속도 (30 mEq/L: VIN 표 18, 계산값 16.7)</div>
+    <details>
+      <summary>근거 더보기</summary>
+      <div class="more"><ul>
+        <li>표: VIN "How to Treat Hypokalemia" (고전 슬라이딩 스케일)</li>
+        <li>K 최대 0.5 mEq/kg/h: AAHA 2013, MSD, VIN 공통</li>
+        <li>요량 2 mL/kg/h 이상일 때 적용 (VIN)</li>
+        <li>하루 상한 약 10 mEq/kg (VIN, 개체별 조정)</li>
+        <li>저칼륨 지속 → 저마그네슘 의심 (VIN·MSD)</li>
+        <li>DKA: 혈청 K 정상 상단에서 인슐린 시작 (VIN)</li>
+        <li>응급 K 투여 시 별도 카테터 (AAHA 2013)</li>
+      </ul></div>
+    </details>
+  </div>
+</div>
+<div>
+  <div class="card">
+    <h2>KCl 첨가량</h2>
+    <div class="row"><label class="lab">혈청 K</label>
+      <input type="number" id="kSerum" step="0.1" min="0" placeholder="mEq/L"> mEq/L
+    </div>
+    <div class="row"><label class="lab">목표 수액 K</label>
+      <input type="number" id="kTarget" step="5" min="0" placeholder="자동"> mEq/L
+      <span class="note" id="kTargetNote">혈청 K 넣으면 자동</span>
+    </div>
+    <div class="row"><label class="lab">수액 종류</label>
+      <select id="kBase">
+        <option value="0">0.9% NaCl (K 0)</option>
+        <option value="4" selected>LRS·하트만 (K 4)</option>
+        <option value="5">Plasma-Lyte·Normosol-R (K 5)</option>
+      </select>
+    </div>
+    <div class="row"><label class="lab">수액 백</label>
+      <input type="number" id="kBag" step="50" min="0" value="500"> mL
+      <span class="chip" onclick="setBag(250)">250</span>
+      <span class="chip" onclick="setBag(500)">500</span>
+      <span class="chip" onclick="setBag(1000)">1000</span>
+    </div>
+    <div class="row"><label class="lab">KCl 농도</label>
+      <input type="number" id="kConc" step="0.1" min="0.1" value="2"> mEq/mL
+      <span class="note">제품 라벨 확인</span>
+    </div>
+    <div class="kv" id="kOut"></div>
+    <div class="note" style="margin-top:6px">첨가 후 백 충분히 섞기 (KCl 가라앉음)</div>
+  </div>
+
+  <div class="card">
+    <h2>K 투여 속도 확인</h2>
+    <div class="row"><label class="lab">체중</label>
+      <input type="number" id="kBw" step="0.1" min="0"> kg
+    </div>
+    <div class="row"><label class="lab">수액 속도</label>
+      <input type="number" id="kRate" step="1" min="0"> mL/h
+      <span class="chip" onclick="pullFromFluid()">수액 탭 값 가져오기</span>
+    </div>
+    <div class="kv" id="kRateOut"></div>
+    <div id="kRateWarn" class="alert danger hide"></div>
+  </div>
+</div>
+</div>
+</section>
+</main>
+
+<footer>
+  <div class="src">
+    근거: <a href="https://www.aaha.org/resources/2024-aaha-fluid-therapy-guidelines/" target="_blank" rel="noopener">AAHA 2024 Fluid Therapy Guidelines</a> ·
+    <a href="https://www.merckvetmanual.com/emergency-medicine-and-critical-care/fluid-therapy/maintenance-fluid-plan" target="_blank" rel="noopener">MSD Vet Manual</a> ·
+    <a href="https://www.vin.com/doc/?id=8249759" target="_blank" rel="noopener">VIN Hypokalemia</a> ·
+    <a href="https://cliniciansbrief.com/article/assessing-patient-hydration" target="_blank" rel="noopener">Clinician's Brief</a>.
+    계산값은 참고용. 최종 처방은 담당 수의사 판단.
+  </div>
+</footer>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { species: 'dog', mode: 'aggr' };
+  var lastTotal = null, lastBw = null;
+
+  function num(id) { var v = parseFloat($(id).value); return isFinite(v) ? v : null; }
+  function r0(x) { return Math.round(x); }
+  function r1(x) { return Math.round(x * 10) / 10; }
+
+  // 탭
+  window.showTab = function (t) {
+    $('pageFluid').classList.toggle('hide', t !== 'fluid');
+    $('pageK').classList.toggle('hide', t !== 'k');
+    $('tabFluid').classList.toggle('on', t === 'fluid');
+    $('tabK').classList.toggle('on', t === 'k');
+    if (t === 'k') { if (!$('kBw').value && lastBw) $('kBw').value = lastBw; calcK(); }
+  };
+
+  function bindSeg(segId, key, after) {
+    var btns = $(segId).querySelectorAll('button');
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        btns.forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        state[key] = b.getAttribute('data-v');
+        if (after) after();
+        calc();
+      });
+    });
+  }
+  bindSeg('segSpecies', 'species', function () { $('riskCat').checked = state.species === 'cat'; updateBolusText(); });
+  bindSeg('segMode', 'mode', function () { $('customWrap').classList.toggle('hide', state.mode !== 'custom'); });
+
+  window.setHours = function (h) { $('hours').value = h; calc(); };
+  window.setBag = function (v) { $('kBag').value = v; calcK(); };
+
+  function riskList() {
+    var l = [];
+    if (state.species === 'cat') l.push('고양이');
+    if ($('riskHeart').checked) l.push('심장');
+    if ($('riskRenal').checked) l.push('신장');
+    if ($('riskAlb').checked) l.push('저알부민');
+    if ($('riskOld').checked) l.push('노령');
+    if ($('riskLiver').checked) l.push('간');
+    return l;
+  }
+
+  function pctFor(risky) {
+    if (state.mode === 'aggr') return risky ? 50 : 75;
+    if (state.mode === 'safe') return risky ? 40 : 50;
+    var c = num('customPct'); return c == null ? 0 : Math.max(0, Math.min(100, c));
+  }
+
+  function maintPerDay(bw) {
+    var f = $('maintFormula').value, dog = state.species === 'dog';
+    if (f === 'allo') return (dog ? 132 : 80) * Math.pow(bw, 0.75);
+    if (f === 'linear') return (dog ? 60 : 40) * bw;
+    return 30 * bw + 70;
+  }
+
+  // 탈수 체크리스트
+  function dehydSuggest() {
+    var lo = null, hi = null;
+    document.querySelectorAll('#dehydChecks input').forEach(function (c) {
+      if (c.checked) {
+        var l = +c.getAttribute('data-lo'), h = +c.getAttribute('data-hi');
+        if (hi == null || h > hi) { hi = h; lo = l; }
+      }
+    });
+    var box = $('dehydSuggest');
+    if (hi == null) { box.style.display = 'none'; return; }
+    var html = '추정 범위 <b>' + (hi <= 4 ? '&lt;5%' : lo + '–' + hi + '%') + '</b> &nbsp;';
+    var start = hi <= 4 ? 3 : lo;
+    for (var p = start; p <= hi; p++) html += '<span class="chip" data-p="' + p + '">' + p + '%</span> ';
+    if ($('chkPerfusionSign').checked) html += '<div style="margin-top:4px;color:#8e2a1f">관류 저하 → 볼루스 먼저</div>';
+    box.innerHTML = html; box.style.display = 'block';
+    box.querySelectorAll('.chip').forEach(function (ch) {
+      ch.addEventListener('click', function () { $('dehyd').value = ch.getAttribute('data-p'); calc(); });
+    });
+  }
+  document.querySelectorAll('#dehydChecks input').forEach(function (c) {
+    c.addEventListener('change', function () {
+      if (c.id === 'chkPerfusionSign' && c.checked) { $('perfusion').checked = true; }
+      dehydSuggest(); calc();
+    });
+  });
+
+  function updateBolusText() {
+    var bw = num('bw'), dog = state.species === 'dog';
+    var lo = dog ? 15 : 5, hi = dog ? 20 : 10;
+    var t = (dog ? '개' : '고양이') + ' ' + lo + '–' + hi + ' mL/kg, 15–30분, 등장성 완충 수액';
+    if (bw) t += ' → <b>' + r0(lo * bw) + '–' + r0(hi * bw) + ' mL</b>';
+    t += '<br>매번 관류 재평가 후 반복 여부 결정. 안정 후 결손 계산' + (dog ? '' : '<br>고양이: 서맥·저체온 가능, 가온 병행');
+    $('bolusText').innerHTML = t;
+  }
+
+  function calc() {
+    var bw = num('bw'), d = num('dehyd'), h = num('hours');
+    var usual = num('usualBw');
+    // 평소 체중
+    if (usual && bw && usual > bw) {
+      var lp = (usual - bw) / usual * 100;
+      $('usualOut').innerHTML = '체중 감소 <b>' + r1(lp) + '%</b> (≈ 수분 ' + r0((usual - bw) * 1000) + ' mL)';
+    } else { $('usualOut').textContent = '선택. 최근 측정값'; }
+
+    $('bolusBox').classList.toggle('hide', !$('perfusion').checked);
+    updateBolusText();
+    $('lossMlWrap').classList.toggle('hide', $('lossMode').value !== 'ml');
+
+    var risks = riskList(), risky = risks.length > 0;
+    var pct = pctFor(risky);
+    var modeName = { aggr: '적극', safe: '안전', custom: '직접' }[state.mode];
+    $('modeDesc').innerHTML = state.mode === 'custom'
+      ? '직접 입력 ' + pct + '%'
+      : modeName + ': 위험 ' + (risky ? '있음(' + risks.join('·') + ')' : '없음') + ' → <b>' + pct + '%</b>';
+    $('monRisk').classList.toggle('hide', !risky);
+
+    if (!bw || d == null || !h) {
+      $('resultEmpty').classList.remove('hide'); $('resultBody').classList.add('hide');
+      lastTotal = null; lastBw = bw || null; return;
+    }
+    $('resultEmpty').classList.add('hide'); $('resultBody').classList.remove('hide');
+
+    var deficit = bw * d * 10;
+    var bolus = ($('perfusion').checked && $('subtractBolus').checked) ? (num('bolusGiven') || 0) : 0;
+    var defAdj = Math.max(0, deficit - bolus);
+    var todayDef = defAdj * pct / 100;
+    var maintH = maintPerDay(bw) / 24;
+    var lm = $('lossMode').value, lossH = 0;
+    if (lm === 'ml') lossH = (num('lossMl') || 0) / h;
+    else if (lm !== 'none') lossH = maintH * parseFloat(lm);
+    var defH = todayDef / h;
+    var total = defH + maintH + lossH;
+    var perKg = total / bw;
+    lastTotal = total; lastBw = bw;
+
+    $('outRate').innerHTML = r0(total) + '<small>mL/h</small>';
+    var limit = state.species === 'dog' ? 15 : 10;
+    $('outPerKg').textContent = r1(perKg) + ' mL/kg/h';
+    $('outPerKg').classList.toggle('warn', perKg > limit);
+    var rw = $('rateWarn');
+    if (perKg > limit) {
+      rw.innerHTML = '경고선(' + (state.species === 'dog' ? '개' : '고양이') + ' ' + limit + ' mL/kg/h) 초과. 결손 비율·시간 재검토, 감시 간격 단축';
+      rw.classList.remove('hide');
+    } else rw.classList.add('hide');
+
+    $('lblDef').textContent = '결손 오늘분 (' + pct + '%)';
+    $('rDef').textContent = r1(defH); $('tDef').textContent = r0(todayDef) + ' mL';
+    $('rMaint').textContent = r1(maintH); $('tMaint').textContent = r0(maintH * h) + ' mL';
+    $('rLoss').textContent = r1(lossH); $('tLoss').textContent = r0(lossH * h) + ' mL';
+    $('rTotal').textContent = r1(total); $('tTotal').textContent = r0(total * h) + ' mL';
+
+    var remain = defAdj - todayDef;
+    var sc = 0;
+    if ($('scOn').checked && remain > 0) sc = Math.min(remain, (num('scDose') || 0) * bw);
+    var left = Math.max(0, remain - sc);
+    var kv = '<div>결손 전체</div><div>' + r0(deficit) + ' mL</div>';
+    if (bolus > 0) kv += '<div>볼루스 차감 후</div><div>' + r0(defAdj) + ' mL</div>';
+    kv += '<div>오늘 IV (' + pct + '%)</div><div>' + r0(todayDef) + ' mL</div>';
+    kv += '<div>퇴근 전 SC</div><div>' + r0(sc) + ' mL</div>';
+    kv += '<div>남은 결손 (다음 날 재평가)</div><div>' + r0(left) + ' mL</div>';
+    $('defSummary').innerHTML = kv;
+
+    var sa = $('scAlert');
+    if (sc > 0) {
+      var sMin = Math.max(1, Math.ceil(sc / (20 * bw))), sMax = Math.max(1, Math.ceil(sc / (10 * bw)));
+      sa.innerHTML = 'SC ' + r0(sc) + ' mL → ' + (sMin === sMax ? sMin : sMin + '–' + sMax) + '부위 (부위당 10–20 mL/kg)';
+      sa.classList.remove('hide');
+    } else sa.classList.add('hide');
+
+    var ra = $('riskAlert'), msgs = [];
+    if ($('riskHeart').checked) msgs.push('심장질환: SC 주의, 탈수 없으면 SC 금지. 가능하면 경구 수분');
+    if ($('riskAlb').checked) msgs.push('저알부민·저단백: SC 주의, 부종 감시');
+    if ($('riskRenal').checked) msgs.push('신장질환: 저혈압 없으면 천천히 교정. 요량 확인');
+    if (state.species === 'cat' && $('perfusion').checked) msgs.push('고양이 볼루스: 과수화 위험 인자(OR 5.1)');
+    if (msgs.length) { ra.innerHTML = msgs.join('<br>'); ra.classList.remove('hide'); } else ra.classList.add('hide');
+  }
+
+  ['bw', 'usualBw', 'dehyd', 'hours', 'customPct', 'lossMl', 'bolusGiven', 'scDose'].forEach(function (id) {
+    $(id).addEventListener('input', calc);
+  });
+  ['maintFormula', 'lossMode', 'perfusion', 'subtractBolus', 'scOn'].forEach(function (id) {
+    $(id).addEventListener('change', calc);
+  });
+  document.querySelectorAll('.risk').forEach(function (c) { c.addEventListener('change', calc); });
+
+  // ---------- 칼륨 ----------
+  function kTargetFromSerum(k) {
+    if (k == null) return null;
+    if (k < 2.0) return 80;
+    if (k < 2.5) return 60;
+    if (k < 3.0) return 40;
+    if (k < 3.5) return 30;
+    return 20;
+  }
+  var kTargetManual = false;
+  $('kTarget').addEventListener('input', function () { kTargetManual = $('kTarget').value !== ''; calcK(); });
+  $('kSerum').addEventListener('input', function () {
+    if (!kTargetManual) { var t = kTargetFromSerum(num('kSerum')); $('kTarget').value = t == null ? '' : t; }
+    calcK();
+  });
+  ['kBase', 'kBag', 'kConc', 'kBw', 'kRate'].forEach(function (id) {
+    $(id).addEventListener('input', calcK); $(id).addEventListener('change', calcK);
+  });
+
+  window.pullFromFluid = function () {
+    if (lastBw) $('kBw').value = lastBw;
+    if (lastTotal) $('kRate').value = Math.round(lastTotal);
+    calcK();
+  };
+
+  function calcK() {
+    var serum = num('kSerum'), target = num('kTarget');
+    $('kTargetNote').textContent = kTargetManual ? '직접 입력' : '혈청 K 넣으면 자동';
+    document.querySelectorAll('#kTable tr[data-k]').forEach(function (tr) {
+      tr.style.background = (target != null && +tr.getAttribute('data-k') === target) ? 'var(--accent-soft)' : '';
+    });
+    var base = +$('kBase').value, bag = num('kBag'), conc = num('kConc');
+    var out = '';
+    if (target != null && bag && conc) {
+      var add = Math.max(0, target - base) * bag / 1000;
+      out += '<div>첨가할 K</div><div>' + r1(add) + ' mEq</div>';
+      out += '<div>KCl 부피</div><div>' + r1(add / conc) + ' mL</div>';
+      out += '<div>최대 수액 속도</div><div>' + r1(0.5 / target * 1000) + ' mL/kg/h</div>';
+      if (target - base <= 0) out += '<div>참고</div><div>수액 자체 K로 충분</div>';
+    }
+    $('kOut').innerHTML = out;
+
+    var bw = num('kBw'), rate = num('kRate');
+    var ro = '', w = $('kRateWarn');
+    if (target != null && bw && rate) {
+      var kr = target * rate / 1000 / bw;
+      var maxRate = 0.5 / target * 1000 * bw;
+      ro += '<div>K 투여 속도</div><div>' + (Math.round(kr * 100) / 100) + ' mEq/kg/h</div>';
+      ro += '<div>이 농도 최대 속도</div><div>' + r0(maxRate) + ' mL/h</div>';
+      if (kr > 0.5) { w.textContent = 'K 0.5 mEq/kg/h 초과. 수액 속도 낮추거나 K 농도 낮추기'; w.classList.remove('hide'); }
+      else w.classList.add('hide');
+    } else w.classList.add('hide');
+    $('kRateOut').innerHTML = ro;
+  }
+
+  $('riskCat').checked = false;
+  dehydSuggest(); calc(); calcK();
+})();
+</script>
+</body>
+</html>
