@@ -34,10 +34,10 @@
   .species { display: flex; gap: 8px; }
   .species button { border: 2px solid var(--line); background: #fff; border-radius: 12px; cursor: pointer;
                     display: flex; align-items: center; gap: 6px; padding: 6px 14px; color: var(--sub); font-size: 16px; font-weight: 700; }
-  .species button .emo { font-size: 30px; line-height: 1; }
+  .species button .emo { height: 52px; width: auto; mix-blend-mode: multiply; }
   .species button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
   .sumbar.has .species button { padding: 2px 8px; font-size: 13px; }
-  .sumbar.has .species button .emo { font-size: 20px; }
+  .sumbar.has .species button .emo { height: 30px; }
   .sumbar.has .species button .nm { display: none; }
   .sumbar { align-items: center; }
   .sumbar .sumstate { flex-basis: 100%; font-size: 13px; font-weight: 700; color: var(--sub); }
@@ -163,8 +163,8 @@
 
 <div class="sumbar" id="sumBar">
   <div class="species" id="segSpecies">
-    <button data-v="dog" class="on"><span class="emo">🐶</span><span class="nm">개</span></button>
-    <button data-v="cat"><span class="emo">🐱</span><span class="nm">고양이</span></button>
+    <button data-v="dog" class="on"><img class="emo" src="img/dog.webp" alt="강아지"><span class="nm">개</span></button>
+    <button data-v="cat"><img class="emo" src="img/cat.webp" alt="고양이"><span class="nm">고양이</span></button>
   </div>
   <span class="sumstate" id="sumState"></span>
   <span id="sumMain" class="hide"><span class="rate"><span id="sumRate"></span><small>mL/h</small></span> <span class="side" id="sumSide"></span></span>
