@@ -31,6 +31,8 @@
             display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; }
   .sumbar .rate { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
   .sumbar .rate small { font-size: 14px; font-weight: 600; color: var(--sub); margin-left: 2px; }
+  .sumbar .sumstate { flex-basis: 100%; font-size: 13px; font-weight: 700; color: var(--sub); }
+  .sumbar .sumstate.idle { font-size: 18px; color: var(--text); flex-basis: auto; align-self: center; }
   .sumbar .scline { font-size: 19px; font-weight: 800; color: #1f4f9c; }
 
   .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
@@ -151,6 +153,7 @@
 <section id="pageFluid">
 
 <div class="sumbar" id="sumBar">
+  <span class="sumstate" id="sumState"></span>
   <span id="sumMain" class="hide"><span class="rate"><span id="sumRate"></span><small>mL/h</small></span> <span class="side" id="sumSide"></span></span>
   <span class="scline hide" id="sumSc"></span>
 </div>
@@ -720,6 +723,7 @@
   // ---------- 계산 ----------
   function calc() {
     markHours();
+    var stTxt = (state.species === 'dog' ? '개' : '고양이') + ' · ' + (state.calc === 'fold' ? 'fold' : '결손 계산 · ' + ({ aggr: '적극', safe: '안전', custom: '직접' }[state.mode]));
     var bw = state.bw, h = num('hours'), d = state.dehyd || 0;
     var usual = num('usualBw');
     $('usualOut').innerHTML = (usual && bw && usual > bw)
@@ -742,9 +746,11 @@
     if (!bw || !h) {
       calcFluidK(bw, null);
       $('resultEmpty').classList.remove('hide'); $('resultBody').classList.add('hide'); $('sumMain').classList.add('hide'); $('sumSc').classList.add('hide');
+      $('sumState').textContent = stTxt + ' 수액'; $('sumState').classList.add('idle');
       lastTotal = null; lastBw = bw || null; copyText = ''; return;
     }
     $('resultEmpty').classList.add('hide'); $('resultBody').classList.remove('hide'); $('sumMain').classList.remove('hide');
+    $('sumState').textContent = stTxt + ' · ' + state.bw.toFixed(1) + ' kg · ' + h + '시간'; $('sumState').classList.remove('idle');
 
     var deficit = bw * d * 10;
     var bolus = (state.perf && $('subtractBolus').checked) ? (num('bolusGiven') || 0) : 0;
