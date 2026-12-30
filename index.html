@@ -168,7 +168,7 @@
   <h1>수액 계산기</h1>
   <div class="tabs">
     <button id="tabFluid" class="on" onclick="showTab('fluid')">수액 속도</button>
-    <button id="tabK" onclick="showTab('k')">K+ 보충</button>
+    <button id="tabK" onclick="showTab('k')">KCl 계산</button>
   </div>
 </header>
 
@@ -267,7 +267,7 @@
     <details class="fold-inputs">
       <summary>추가 입력 (KCl·지속 손실·SC·유지량 공식·평소 체중)</summary>
       <div class="row"><label class="lab">KCl</label>
-        <label><input type="checkbox" id="kclOn"> K+ 보충 (K+ 보충 탭 연동)</label>
+        <label><input type="checkbox" id="kclOn"> KCl 추가 (KCl 계산 탭 연동)</label>
       </div>
       <div id="kclBox" class="hide">
         <div class="row"><label class="lab">혈청 K</label>
@@ -433,7 +433,7 @@
 </div>
 </section>
 
-<!-- ===================== K+ 보충 ===================== -->
+<!-- ===================== KCl 계산 ===================== -->
 <section id="pageK" class="hide">
 <div class="grid">
 <div>
@@ -471,7 +471,7 @@
 </div>
 <div>
   <div class="card ref">
-    <h2>K+ 보충 기준</h2>
+    <h2>KCl 계산 기준</h2>
     <table class="tb" id="kTable">
       <tr><th>혈청 K (mEq/L)</th><th class="n">수액 K (mEq/L)</th><th class="n">최대 속도 (mL/kg/h)</th></tr>
       <tr data-k="20"><td>3.5–5.0 (유지)</td><td class="n">20</td><td class="n">25</td></tr>
