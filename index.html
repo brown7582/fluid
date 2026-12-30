@@ -581,6 +581,7 @@
     end.setHours(+p[0], +p[1] || 0, 0, 0);
     return { h: Math.floor((end - now) / 1800000) / 2, label: (sat ? '토요일 ' : '평일 ') + t };
   }
+  var hoursAuto = true;
   function markHours() {
     var h = num('hours'), hit = false;
     $('segHours').querySelectorAll('button[data-h]').forEach(function (b) {
@@ -589,9 +590,10 @@
     });
     var direct = !hit && h != null;
     $('hDirect').classList.toggle('on', direct || !$('hoursWrap').classList.contains('hide'));
-    $('hDirect').textContent = direct ? h + '시간' : '직접';
+    $('hDirect').textContent = direct ? (hoursAuto ? '자동 ' : '') + h + '시간' : '직접';
   }
   function applyDefaultHours() {
+    hoursAuto = true;
     var d = defaultHours(), h = d.h >= 1 ? d.h : 5;
     $('hours').value = h;
     $('hoursWrap').classList.add('hide');
@@ -600,8 +602,9 @@
   $('segHours').querySelectorAll('button[data-h]').forEach(function (b) {
     b.addEventListener('click', function () {
       if (b.getAttribute('data-h') === 'x') {
-        $('hoursWrap').classList.remove('hide'); $('hours').value = ''; $('hours').focus();
-      } else { $('hours').value = b.getAttribute('data-h'); $('hoursWrap').classList.add('hide'); }
+        if (!hoursAuto && b.classList.contains('on')) { applyDefaultHours(); }   // 직접 상태에서 다시 누르면 자동(기준 시각)으로
+        else { hoursAuto = false; $('hoursWrap').classList.remove('hide'); $('hours').value = ''; $('hours').focus(); }
+      } else { hoursAuto = false; $('hours').value = b.getAttribute('data-h'); $('hoursWrap').classList.add('hide'); }
       calc();
     });
   });
