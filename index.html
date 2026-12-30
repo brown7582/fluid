@@ -31,8 +31,17 @@
             display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; }
   .sumbar .rate { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
   .sumbar .rate small { font-size: 14px; font-weight: 600; color: var(--sub); margin-left: 2px; }
+  .species { display: flex; gap: 8px; }
+  .species button { border: 2px solid var(--line); background: #fff; border-radius: 12px; cursor: pointer;
+                    display: flex; align-items: center; gap: 6px; padding: 6px 14px; color: var(--sub); font-size: 16px; font-weight: 700; }
+  .species button .emo { font-size: 30px; line-height: 1; }
+  .species button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .sumbar.has .species button { padding: 2px 8px; font-size: 13px; }
+  .sumbar.has .species button .emo { font-size: 20px; }
+  .sumbar.has .species button .nm { display: none; }
+  .sumbar { align-items: center; }
   .sumbar .sumstate { flex-basis: 100%; font-size: 13px; font-weight: 700; color: var(--sub); }
-  .sumbar .sumstate.idle { font-size: 18px; color: var(--text); flex-basis: auto; align-self: center; }
+  .sumbar .sumstate.idle { font-size: 13px; color: var(--muted); flex-basis: auto; }
   .sumbar .scline { font-size: 19px; font-weight: 800; color: #1f4f9c; }
 
   .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
@@ -153,6 +162,10 @@
 <section id="pageFluid">
 
 <div class="sumbar" id="sumBar">
+  <div class="species" id="segSpecies">
+    <button data-v="dog" class="on"><span class="emo">🐶</span><span class="nm">개</span></button>
+    <button data-v="cat"><span class="emo">🐱</span><span class="nm">고양이</span></button>
+  </div>
   <span class="sumstate" id="sumState"></span>
   <span id="sumMain" class="hide"><span class="rate"><span id="sumRate"></span><small>mL/h</small></span> <span class="side" id="sumSide"></span></span>
   <span class="scline hide" id="sumSc"></span>
@@ -162,9 +175,6 @@
 <div>
   <!-- 입력 (첫 화면) -->
   <div class="card">
-    <div class="row"><label class="lab req">종</label>
-      <div class="seg even" id="segSpecies"><button data-v="dog" class="on">개</button><button data-v="cat">고양이</button></div>
-    </div>
 
     <div class="row"><label class="lab req">방식</label>
       <div class="seg even" id="segCalc"><button data-v="deficit" class="on">결손 계산</button><button data-v="fold">fold</button></div>
@@ -746,11 +756,11 @@
     if (!bw || !h) {
       calcFluidK(bw, null);
       $('resultEmpty').classList.remove('hide'); $('resultBody').classList.add('hide'); $('sumMain').classList.add('hide'); $('sumSc').classList.add('hide');
-      $('sumState').textContent = stTxt + ' 수액'; $('sumState').classList.add('idle');
+      $('sumState').textContent = stTxt.replace(/^(개|고양이) · /, ''); $('sumState').classList.add('idle'); $('sumBar').classList.remove('has');
       lastTotal = null; lastBw = bw || null; copyText = ''; return;
     }
     $('resultEmpty').classList.add('hide'); $('resultBody').classList.remove('hide'); $('sumMain').classList.remove('hide');
-    $('sumState').textContent = stTxt + ' · ' + state.bw.toFixed(1) + ' kg · ' + h + '시간'; $('sumState').classList.remove('idle');
+    $('sumState').textContent = stTxt + ' · ' + state.bw.toFixed(1) + ' kg · ' + h + '시간'; $('sumState').classList.remove('idle'); $('sumBar').classList.add('has');
 
     var deficit = bw * d * 10;
     var bolus = (state.perf && $('subtractBolus').checked) ? (num('bolusGiven') || 0) : 0;
