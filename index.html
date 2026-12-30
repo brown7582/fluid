@@ -26,10 +26,10 @@
   main { max-width: 1180px; margin: 0 auto; padding: 12px; }
 
   /* 상단 요약 (결과 있을 때만) */
-  .sumbar { min-height: 56px; position: sticky; top: 0; z-index: 10; background: var(--bg); border: 2px solid transparent;
-            border-radius: 12px; padding: 8px 14px; margin-bottom: 10px;
+  .sumbar { height: 92px; overflow: hidden; position: sticky; top: 0; z-index: 10; background: var(--bg); border: 2px solid transparent;
+            border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; align-content: center;
             display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; }
-  .sumbar .rate { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+  .sumbar .rate { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; }
   .sumbar .rate small { font-size: 14px; font-weight: 600; color: var(--sub); margin-left: 2px; }
   .sumbar.has { background: var(--card); border-color: var(--accent); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
   .species { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: #fff; }
@@ -40,7 +40,18 @@
   .sumbar.has .species button.on { background: var(--accent-soft); color: var(--accent); }
   .sumbar.has .species button { padding: 4px 12px; font-size: 13px; }
   .sumbar { align-items: center; }
-  .sumbar .sumstate { flex-basis: 100%; font-size: 13px; font-weight: 700; color: var(--sub); }
+  .sumbar .sumstate { flex: 1 1 auto; min-width: 0; font-size: 18px; font-weight: 800; color: var(--text); white-space: nowrap; }
+  .sumbar .resetbtn { flex: 0 0 auto; border: 1px solid var(--line); background: #fff; color: var(--sub); border-radius: 8px;
+                      padding: 4px 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .sumbar .sumline2 { flex-basis: 100%; display: flex; align-items: baseline; gap: 6px; white-space: nowrap; min-width: 0; }
+  .sumbar .sumline2 .side { margin-left: 2px; }
+  .sumbar .sumline2 .scline { margin-left: auto; }
+  .sumbar .scline .s { display: none; }
+  .species.big button { padding: 18px 34px; font-size: 18px; }
+  .row > .seg.two { flex: 0 0 132px; }
+  .htxt { font-size: 16px; font-weight: 700; }
+  .htxt small { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .hsel { font-size: 16px; padding: 7px 10px; border: 1px solid var(--req-line); border-radius: 8px; }
   .sumbar .scline { font-size: 19px; font-weight: 800; color: #1f4f9c; }
 
   .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
@@ -142,8 +153,9 @@
   @media (max-width: 600px) {
     main { padding: 8px; }
     .card { padding: 10px 12px; }
-    .sumbar { min-height: 76px; }
-    .sumbar .rate { font-size: 26px; }
+    .sumbar .rate { font-size: 29px; }
+    .sumbar .sumline2 .side { font-size: 13px; }
+    .sumbar .scline { font-size: 16px; }
     .big { font-size: 26px; }
     .seg.hrs button { min-width: 36px; }
   }
@@ -164,13 +176,13 @@
 <section id="pageFluid">
 
 <div class="sumbar" id="sumBar">
-  <div class="species" id="segSpecies">
+  <div class="species big" id="segSpecies">
     <button data-v="dog" class="on">개</button>
     <button data-v="cat">고양이</button>
   </div>
   <span class="sumstate" id="sumState"></span>
-  <span id="sumMain" class="hide"><span class="rate"><span id="sumRate"></span><small>mL/h</small></span> <span class="side" id="sumSide"></span></span>
-  <span class="scline hide" id="sumSc"></span>
+  <button class="resetbtn hide" id="resetBtn" type="button">리셋</button>
+  <div class="sumline2 hide" id="sumMain"><span class="rate"><span id="sumRate"></span><small>mL/h</small></span><span class="side" id="sumSide"></span><span class="scline hide" id="sumSc"></span></div>
 </div>
 
 <div class="grid">
@@ -195,12 +207,10 @@
     </div>
 
     <div class="row"><label class="lab req">시간</label>
-      <div class="seg hrs" id="segHours">
-        <button data-h="2">2</button><button data-h="3">3</button><button data-h="4">4</button><button data-h="5">5</button>
-        <button data-h="6">6</button><button data-h="7">7</button><button data-h="8">8</button>
-        <button data-h="x" class="direct" id="hDirect">직접</button>
-      </div>
-      <span id="hoursWrap" class="hide"><input class="num req" id="hours" type="text" inputmode="decimal" style="width:64px"> 시간</span>
+      <div class="seg two" id="segHrMode"><button data-v="auto" class="on">자동</button><button data-v="direct">직접</button></div>
+      <span class="htxt" id="hAutoTxt"></span>
+      <select id="hSel" class="hsel hide"><option value="1">1시간</option><option value="1.5">1.5시간</option><option value="2">2시간</option><option value="2.5">2.5시간</option><option value="3">3시간</option><option value="3.5">3.5시간</option><option value="4">4시간</option><option value="4.5">4.5시간</option><option value="5">5시간</option><option value="5.5">5.5시간</option><option value="6">6시간</option><option value="6.5">6.5시간</option><option value="7">7시간</option><option value="7.5">7.5시간</option><option value="8">8시간</option><option value="8.5">8.5시간</option><option value="9">9시간</option><option value="9.5">9.5시간</option><option value="10">10시간</option><option value="10.5">10.5시간</option><option value="11">11시간</option><option value="11.5">11.5시간</option><option value="12">12시간</option></select>
+      <input type="hidden" id="hours">
     </div>
 
     <div class="row"><label class="lab">수액</label>
@@ -597,32 +607,24 @@
     return { h: Math.floor((end - now) / 1800000) / 2, label: (sat ? '토요일 ' : '평일 ') + t };
   }
   var hoursAuto = true;
-  function markHours() {
-    var h = num('hours'), hit = false;
-    $('segHours').querySelectorAll('button[data-h]').forEach(function (b) {
-      var m = b.getAttribute('data-h') !== 'x' && h != null && +b.getAttribute('data-h') === h;
-      b.classList.toggle('on', m); if (m) hit = true;
-    });
-    var direct = !hit && h != null;
-    $('hDirect').classList.toggle('on', direct || !$('hoursWrap').classList.contains('hide'));
-    $('hDirect').textContent = direct ? (hoursAuto ? '자동 ' : '') + h + '시간' : '직접';
-  }
   function applyDefaultHours() {
-    hoursAuto = true;
     var d = defaultHours(), h = d.h >= 1 ? d.h : 5;
-    $('hours').value = h;
-    $('hoursWrap').classList.add('hide');
+    $('hAutoTxt').innerHTML = h + '시간 <small>' + (d.h >= 1 ? d.label.replace(/^(평일|토요일) /, '') + '까지' : d.label.replace(/^(평일|토요일) /, '') + ' 지남') + '</small>';
     $('hoursNote').textContent = d.h >= 1 ? '수액 시간 기본값: ' + d.label + '까지 ' + d.h + '시간' : '수액 시간 기본값: ' + d.label + ' 지남 → 5시간';
+    if (hoursAuto) $('hours').value = h;
+    return h;
   }
-  $('segHours').querySelectorAll('button[data-h]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      if (b.getAttribute('data-h') === 'x') {
-        if (!hoursAuto && b.classList.contains('on')) { applyDefaultHours(); }   // 직접 상태에서 다시 누르면 자동(기준 시각)으로
-        else { hoursAuto = false; $('hoursWrap').classList.remove('hide'); $('hours').value = ''; $('hours').focus(); }
-      } else { hoursAuto = false; $('hours').value = b.getAttribute('data-h'); $('hoursWrap').classList.add('hide'); }
-      calc();
-    });
+  function setHrMode(auto) {
+    hoursAuto = auto;
+    $('segHrMode').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', (b.getAttribute('data-v') === 'auto') === auto); });
+    $('hAutoTxt').classList.toggle('hide', !auto); $('hSel').classList.toggle('hide', auto);
+    var h = applyDefaultHours();
+    if (!auto) { var v = Math.min(12, Math.max(1, Math.round(h * 2) / 2)); $('hSel').value = String(v); $('hours').value = v; }
+  }
+  $('segHrMode').querySelectorAll('button').forEach(function (b) {
+    b.addEventListener('click', function () { setHrMode(b.getAttribute('data-v') === 'auto'); calc(); });
   });
+  $('hSel').addEventListener('change', function () { $('hours').value = $('hSel').value; calc(); });
   ['endWeekday', 'endSat'].forEach(function (id) { $(id).addEventListener('change', function () { saveEnd(); applyDefaultHours(); calc(); }); });
 
   // ---------- 체중 패드 ----------
@@ -734,7 +736,6 @@
 
   // ---------- 계산 ----------
   function calc() {
-    markHours();
     var bw = state.bw, h = num('hours'), d = state.dehyd || 0;
     var usual = num('usualBw');
     $('usualOut').innerHTML = (usual && bw && usual > bw)
@@ -757,11 +758,11 @@
     if (!bw || !h) {
       calcFluidK(bw, null);
       $('resultEmpty').classList.remove('hide'); $('resultBody').classList.add('hide'); $('sumMain').classList.add('hide'); $('sumSc').classList.add('hide');
-      $('sumState').textContent = ''; $('sumBar').classList.remove('has');
+      $('sumState').textContent = ''; $('resetBtn').classList.add('hide'); $('segSpecies').classList.add('big'); $('sumBar').classList.remove('has');
       lastTotal = null; lastBw = bw || null; copyText = ''; return;
     }
     $('resultEmpty').classList.add('hide'); $('resultBody').classList.remove('hide'); $('sumMain').classList.remove('hide');
-    $('sumState').textContent = state.bw.toFixed(1) + ' kg · ' + h + '시간'; $('sumBar').classList.add('has');
+    $('sumState').textContent = state.bw.toFixed(1) + ' kg · ' + h + '시간'; $('resetBtn').classList.remove('hide'); $('segSpecies').classList.remove('big'); $('sumBar').classList.add('has');
 
     var deficit = bw * d * 10;
     var bolus = (state.perf && $('subtractBolus').checked) ? (num('bolusGiven') || 0) : 0;
@@ -826,7 +827,7 @@
       var sites = sMin === sMax ? sMin : sMin + '–' + sMax;
       $('scBig').innerHTML = '퇴근 전 SC ' + r0(sc) + ' mL<span class="s">(' + r1(sc / bw) + ' mL/kg)</span> · ' + sites + '부위<span class="s">(부위당 10–20 mL/kg)</span>';
       $('scBig').classList.remove('hide');
-      $('sumSc').innerHTML = '퇴근 전 SC ' + r0(sc) + ' mL<span class="s">(' + sites + '부위)</span>';
+      $('sumSc').textContent = 'SC ' + r0(sc) + ' mL';
       $('sumSc').classList.remove('hide');
     } else { $('scBig').classList.add('hide'); $('sumSc').classList.add('hide'); }
 
@@ -899,7 +900,28 @@
   }
 
   // ---------- 시작 ----------
-  loadEnd(); applyDefaultHours();
+  // ---------- 리셋 ----------
+  var initVals = [];
+  document.querySelectorAll('#pageFluid input, #pageFluid select').forEach(function (el) {
+    if (el.id === 'endWeekday' || el.id === 'endSat') return;
+    initVals.push([el, el.type === 'checkbox' ? el.checked : el.value]);
+  });
+  function clickOn(segId, v) { var b = $(segId).querySelector('button[data-v="' + v + '"]'); if (b && !b.classList.contains('on')) b.click(); }
+  $('resetBtn').addEventListener('click', function () {
+    initVals.forEach(function (p) { if (p[0].type === 'checkbox') p[0].checked = p[1]; else p[0].value = p[1]; });
+    clickOn('segSpecies', 'dog'); clickOn('segCalc', 'deficit'); clickOn('segMode', 'aggr');
+    var f2 = $('segFold').querySelector('button[data-f="2"]'); if (f2) f2.click();
+    Object.keys(state.risks).forEach(function (k) { state.risks[k] = false; });
+    $('riskTogs').querySelectorAll('.tog').forEach(function (b) { b.classList.remove('on'); });
+    state.perf = false; $('perfTog').classList.remove('on');
+    setDehyd(0);
+    var fd = document.querySelector('details.fold-inputs'); if (fd) fd.open = false;
+    setHrMode(true);
+    state.bw = null; showW(); calc();
+    try { window.scrollTo(0, 0); } catch (e) {}
+  });
+
+  loadEnd(); setHrMode(true);
   calc(); calcK();
 })();
 </script>
