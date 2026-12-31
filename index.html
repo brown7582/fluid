@@ -161,7 +161,33 @@
     .seg.hrs button { min-width: 36px; }
   }
   footer { max-width: 1180px; margin: 0 auto; padding: 0 12px 30px; }
+
+  /* ───── PC 앱 안에서 열 때 (12/31 원장) ───── */
+  html.pc header { background: transparent; }
+  html.pc .tabs button.on, html.pc .species button.on, html.pc .seg button.on, html.pc .copybtn.done, html.pc .dchip.on span { color: var(--ontx, #fff); }
+  html.pc .sumbar.has .species button.on { color: var(--acctx, var(--accent)); }
+  html.pc .sumbar .scline, html.pc .scbox .s { color: var(--acctx, var(--accent)); }
+  html.pcd { color-scheme: dark; --bg: #0B1220; --card: #111A2B; --text: #EEF2F8; --sub: #A9B3C3; --muted: #7F8A9C; --line: rgba(255,255,255,.12);
+    --warn: #F0B979; --warn-bg: rgba(255,190,90,.12); --danger: #FF8A7A; --danger-bg: rgba(255,110,90,.13);
+    --req: #FF7B6E; --req-bg: #111A2B; --req-line: rgba(255,255,255,.2); --opt-bg: rgba(255,255,255,.06); }
+  html.pcd .species, html.pcd .species button, html.pcd input.num, html.pcd select, html.pcd .seg, html.pcd .chip, html.pcd .wbtn,
+  html.pcd .sumbar .resetbtn, html.pcd .tabs button { background: #162034; color: var(--sub); }
+  html.pcd input.num, html.pcd select { color: var(--text); }
+  html.pcd .seg button { background: transparent; }
+  html.pcd .tabs button.on, html.pcd .species button.on, html.pcd .seg button.on, html.pcd .copybtn.done { background: var(--accent); color: var(--ontx, #fff); }
+  html.pcd .sumbar.has { background: #131C2E; box-shadow: 0 2px 14px rgba(0,0,0,.4); }
+  html.pcd .sumbar.has .species button.on { background: var(--accent-soft); }
+  html.pcd .alert.warn { color: #F3C98A; } html.pcd .alert.danger { color: #FFB0A4; }
+  html.pcd .wval .ar { color: #6F7E97; }
 </style>
+<script>
+/* PC 앱 안에서 열 때(?pc=1): PC 앱의 밝게·어둡게와 진료 색을 따름. 계산식·문구는 그대로 (12/31 원장) */
+(function(){try{var q=new URLSearchParams(location.search);if(q.get('pc')!=='1')return;var d=document.documentElement;d.classList.add('pc');if(q.get('theme')==='dark')d.classList.add('pcd');
+var t=q.get('tc');if(t&&/^[0-9a-fA-F]{6}$/.test(t)){var n=parseInt(t,16),r=n>>16,g=(n>>8)&255,b=n&255,l=(.2126*r+.7152*g+.0722*b)/255,dk=d.classList.contains('pcd');
+var mix=function(to,k){return'#'+[r,g,b].map(function(c){return Math.round(c+(to-c)*k).toString(16).padStart(2,'0')}).join('')};
+d.style.setProperty('--accent','#'+t);d.style.setProperty('--acctx',dk?(l<.45?mix(255,.5):'#'+t):(l>.55?mix(0,.38):'#'+t));d.style.setProperty('--ontx',l>.6?'#0B1220':'#fff');
+d.style.setProperty('--accent-soft',dk?'rgba('+r+','+g+','+b+',.18)':mix(255,.88))}}catch(e){}})();
+</script>
 </head>
 <body>
 <header>
