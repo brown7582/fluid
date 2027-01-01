@@ -13,7 +13,7 @@
     --opt-bg: #f3f5f8;
   }
   * { box-sizing: border-box; }
-  body.dragging { overflow: hidden; touch-action: none; }
+  body.dragging { touch-action: none; } /* 1/1 원장: overflow hidden은 스크롤바가 사라져 화면이 옆으로 밀려 뺌 */
   body { margin: 0; font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
          background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.5; -webkit-text-size-adjust: 100%; }
   header { background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 14px;
@@ -186,6 +186,7 @@
   html.pcd .tog.danger.on { background: rgba(255,110,90,.14); border-color: #FF8A7A; color: #FFB0A4; }
   html.pcd .dchip.on { background: var(--accent); border-color: var(--accent); } html.pcd .dchip.on b, html.pcd .dchip.on span { color: var(--ontx, #fff); }
   html.pc #resultEmpty:empty::before { content: "체중을 넣으면 여기에 수액 속도가 나옵니다"; display: block; padding: 18px 4px; color: var(--muted); font-size: 14px; text-align: center; }
+  html.pc .wval { cursor: text; } html.pc .wval .ar { display: none; } html.pcd .wval input { background: #162034; color: var(--text); }
   html.pc, html.pc * { scrollbar-width: thin; scrollbar-color: rgba(127,140,160,.35) transparent; }
 </style>
 <script>
@@ -678,6 +679,9 @@ d.style.setProperty('--accent-soft',dk?'rgba('+r+','+g+','+b+',.18)':mix(255,.88
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') inp.blur(); });
     inp.addEventListener('blur', done);
   }
+  // 1/1 원장: PC 앱에서는 한 번 누르면 숫자 입력(밀기는 핸드폰만)
+  var PCW = document.documentElement.classList.contains('pc');
+  if (PCW) $('wHint').textContent = '눌러서 입력 · Enter';
   var wHTML = $('wval').innerHTML;
   function restoreW() { $('wval').innerHTML = wHTML; showW(); }
   (function () {
@@ -685,6 +689,7 @@ d.style.setProperty('--accent-soft',dk?'rgba('+r+','+g+','+b+',.18)':mix(255,.88
     var w = $('wval');
     w.addEventListener('pointerdown', function (e) {
       if (e.target.id === 'bwIn') return;
+      if (PCW) { e.preventDefault(); openWInput(); return; }
       x0 = e.clientX; v0 = state.bw || (state.species === 'cat' ? 4 : 5); moved = false;
       w.classList.add('active'); document.body.classList.add('dragging');
       if (w.setPointerCapture) w.setPointerCapture(e.pointerId);
