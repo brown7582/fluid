@@ -179,6 +179,14 @@
   html.pcd .sumbar.has .species button.on { background: var(--accent-soft); }
   html.pcd .alert.warn { color: #F3C98A; } html.pcd .alert.danger { color: #FFB0A4; }
   html.pcd .wval .ar { color: #6F7E97; }
+  /* 1/1 원장: 어두운 화면의 위험 요인·탈수 단추, 체중 넣기 전 빈 결과 칸 안내, 얇은 스크롤바 */
+  html.pcd .tog, html.pcd .dchip { background: #162034; border-color: rgba(255,255,255,.14); color: var(--sub); }
+  html.pcd .dchip b { color: var(--text); } html.pcd .dchip span { color: #8E9AAE; }
+  html.pcd .tog.on { background: var(--accent-soft); border-color: var(--accent); color: var(--acctx, var(--accent)); }
+  html.pcd .tog.danger.on { background: rgba(255,110,90,.14); border-color: #FF8A7A; color: #FFB0A4; }
+  html.pcd .dchip.on { background: var(--accent); border-color: var(--accent); } html.pcd .dchip.on b, html.pcd .dchip.on span { color: var(--ontx, #fff); }
+  html.pc #resultEmpty:empty::before { content: "체중을 넣으면 여기에 수액 속도가 나옵니다"; display: block; padding: 18px 4px; color: var(--muted); font-size: 14px; text-align: center; }
+  html.pc, html.pc * { scrollbar-width: thin; scrollbar-color: rgba(127,140,160,.35) transparent; }
 </style>
 <script>
 /* PC 앱 안에서 열 때(?pc=1): PC 앱의 밝게·어둡게와 진료 색을 따름. 계산식·문구는 그대로 (12/31 원장) */
